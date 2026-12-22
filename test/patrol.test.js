@@ -39,7 +39,7 @@ test("alur QR langsung menyimpan kunjungan berulang dan notifikasi hanya setelah
   process.env.DB_PATH = ":memory:";
   const { initJsonStore, closeDatabase, PatrolVisit, NotificationOutbox, withDatabaseTransaction, enqueueNotifications } = require("../models/database");
   const { JsonState } = require("../lib/json-state");
-  const { adminUnitContext, assertAdminUnitScope } = require("../lib/admin-unit-scope");
+  const { adminUnitContext, assertAdminUnitScope, assertUnitManagementAccess } = require("../lib/admin-unit-scope");
   const { unitBotKey } = require("../lib/unit-bot");
   const { isManagedPath, writePrivateFile, deleteManagedFile } = require("../lib/private-files");
   const { qrToSvg } = require("../lib/qr-svg");
@@ -82,7 +82,7 @@ test("alur QR langsung menyimpan kunjungan berulang dan notifikasi hanya setelah
     notificationOutboxProcessor: { wake() {} },
     requireWebAuth: (req, res, next) => { req.webUser = users[req.headers["x-user"]]; if (req.webUser) next(); else res.sendStatus(401); },
     requireWebAdmin: (req, res, next) => req.webUser.role === "admin" ? next() : res.sendStatus(403),
-    loadAdminUnitSettings: () => settings, assertAdminUnitScope, scopeFor: (user, all) => adminUnitContext(user, all, settings),
+    loadAdminUnitSettings: () => settings, assertAdminUnitScope, assertUnitManagementAccess, scopeFor: (user, all) => adminUnitContext(user, all, settings),
     kelasUntukWali: (all, id) => Object.fromEntries(Object.entries(all).filter(([, unit]) => unit.waliKelas === id)),
     updateJSON: (key, mutate) => state.update(key, mutate), publicBaseUrl: () => "https://patrol.example", isManagedPath,
     isValidDate: (value) => moment(value, "YYYY-MM-DD", true).isValid(),
@@ -100,8 +100,8 @@ test("alur QR langsung menyimpan kunjungan berulang dan notifikasi hanya setelah
   });
   const pointInput = { name: "Gerbang Utara", unitName: "A", latitude: 0, longitude: 0 };
   assert.equal((await request("/api/patrol-points", { user: "restricted", body: pointInput })).status, 403);
-  assert.equal((await request("/api/patrol-points", { user: "operator", body: pointInput })).status, 403);
-  const created = await request("/api/patrol-points", { user: "admin", body: pointInput });
+  assert.equal((await request("/api/patrol-points", { user: "other", body: pointInput })).status, 403);
+  const created = await request("/api/patrol-points", { user: "operator", body: pointInput });
   assert.equal(created.status, 200);
   const { id } = await created.json();
   const scanUrl = `/api/patrol-scan/${id}`;
@@ -159,16 +159,17 @@ test("alur QR langsung menyimpan kunjungan berulang dan notifikasi hanya setelah
   assert.equal(workbook.getWorksheet("Rekap Petugas").rowCount, 2);
   assert.equal(workbook.getWorksheet("Rincian Kunjungan").rowCount, 3);
   assert.equal((await request(`/api/patrol-export?${rangeQuery}`, { user: "other" })).status, 403);
-  await request("/api/patrol-points", { user: "admin", body: { ...pointInput, id, radius: 20 } });
+  assert.equal((await request("/api/patrol-points", { user: "other", body: { ...pointInput, id, radius: 20 } })).status, 403);
+  assert.equal((await request("/api/patrol-points", { user: "operator", body: { ...pointInput, id, radius: 20 } })).status, 200);
   assert.equal((await (await request(scanUrl)).json()).radius, 20);
   await request("/api/patrol-points", { user: "admin", body: { ...pointInput, id, radius: 20, active: false } });
   assert.equal((await request(scanUrl)).status, 404);
   await request("/api/patrol-points", { user: "admin", body: { ...pointInput, id, radius: 20, active: true } });
   const pendingScan = await (await request(scanUrl)).json();
   const deleteUrl = `/api/patrol-points/${id}`;
-  assert.equal((await request(deleteUrl, { user: "operator", method: "DELETE" })).status, 403);
+  assert.equal((await request(deleteUrl, { user: "other", method: "DELETE" })).status, 403);
   assert.equal((await request(deleteUrl, { user: "restricted", method: "DELETE" })).status, 403);
-  assert.equal((await request(deleteUrl, { user: "admin", method: "DELETE" })).status, 200);
+  assert.equal((await request(deleteUrl, { user: "operator", method: "DELETE" })).status, 200);
   assert.equal((await (await request("/api/patrol-points", { user: "admin" })).json()).points.length, 0);
   assert.equal((await request(scanUrl)).status, 404);
   assert.equal((await request(scanUrl, { body: { ...submission, token: pendingScan.token } })).status, 404);

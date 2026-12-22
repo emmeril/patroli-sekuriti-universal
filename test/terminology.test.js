@@ -35,7 +35,7 @@ test("pesan API dan WhatsApp menggunakan istilah universal", () => {
   const server = fs.readFileSync(path.join(__dirname, "..", "index.js"), "utf8");
 
   assert.match(server, /Pengelolaan anggota, unit, jadwal, izin, admin, dan laporan/);
-  assert.match(server, /Pengelola unit hanya dapat mengunggah foto anggota di unitnya/);
+  assert.match(fs.readFileSync(path.join(__dirname, "..", "lib", "admin-unit-scope.js"), "utf8"), /Pengelola unit hanya dapat mengelola unit yang ditugaskan kepadanya/);
   assert.doesNotMatch(server, /Hubungi admin sekolah/);
   assert.doesNotMatch(server, /Lokasi sekolah/);
   assert.doesNotMatch(server, /Izin Siswa/);

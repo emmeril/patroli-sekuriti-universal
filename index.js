@@ -95,6 +95,7 @@ const { DEFAULT_SCHEDULE, resolveUnitSchedule, assertScheduleAccess } = require(
 const { resolveUnitLocation, resolveLocationUnit } = require("./lib/unit-location");
 const {
   adminUnitContext, adminUnitPolicyInput, assertAdminUnitScope,
+  assertUnitManagementAccess, assertMemberUnitAccess, memberUnitNames,
   assertOperatorManagementAccess, operatorUnitsForUser,
   renameAdminUnitSettings, setActiveAdminUnit, scopeError, unitName,
 } = require("./lib/admin-unit-scope");
@@ -1604,25 +1605,12 @@ function requireWhatsappBotAccess(req, res, next) {
 
 function requireWebPhotoManager(req, res, next) {
   const siswaId = `${normalizeNomor(req.params.number)}@c.us`;
-  if (req.webUser?.role === "admin") {
-    try {
-      const units = loadKelas();
-      assertAdminUnitScope(req.webUser, units, loadAdminUnitSettings(),
-        findKelasSiswa(units, siswaId)?.namaKelas);
-      return next();
-    } catch (error) {
-      return res.status(error.status || 403).json({ error: error.message });
-    }
-  }
-
-  const kelasWali = kelasUntukWali(loadKelas(), req.webUser?.id);
-  if (req.webUser?.role === "wali_kelas" && findKelasSiswa(kelasWali, siswaId)) {
+  try {
+    assertMemberUnitAccess(req.webUser, loadKelas(), loadAdminUnitSettings(), siswaId);
     return next();
+  } catch (error) {
+    return res.status(error.status || 403).json({ error: error.message });
   }
-
-  return res.status(403).json({
-    error: "Pengelola unit hanya dapat mengunggah foto anggota di unitnya.",
-  });
 }
 
 function kelasUntukWali(kelas, userId) {
@@ -2088,7 +2076,7 @@ app.get("/api/patrol-points", (req, res) => {
   res.json({ points });
 });
 
-app.post("/api/patrol-points", requireWebAdmin, async (req, res) => {
+app.post("/api/patrol-points", async (req, res) => {
   try {
     const input = patrolPointInput(req.body);
     const unitName = String(req.body.unitName || "").trim().toUpperCase();
@@ -2097,9 +2085,11 @@ app.post("/api/patrol-points", requireWebAdmin, async (req, res) => {
     if (req.body.active !== undefined && typeof req.body.active !== "boolean") throw new Error("Status titik tidak valid.");
     await updateJSON(KELAS_PATH, (draft) => {
       const units = draft[KELAS_PATH];
-      assertAdminUnitScope(req.webUser, units, loadAdminUnitSettings(), unitName);
+      const settings = loadAdminUnitSettings();
+      assertUnitManagementAccess(req.webUser, units, settings, unitName);
       const unit = units[unitName];
       const existing = findPatrolPoint(units, id);
+      if (existing) assertUnitManagementAccess(req.webUser, units, settings, existing.unitName);
       if (req.body.id && (!existing || existing.unitName !== unitName)) throw new Error("Titik patroli tidak ditemukan pada unit ini.");
       unit.patrolId ||= crypto.randomUUID();
       unit.patrolPoints ||= {};
@@ -2111,13 +2101,13 @@ app.post("/api/patrol-points", requireWebAdmin, async (req, res) => {
   }
 });
 
-app.delete("/api/patrol-points/:id", requireWebAdmin, async (req, res) => {
+app.delete("/api/patrol-points/:id", async (req, res) => {
   try {
     await updateJSON(KELAS_PATH, (draft) => {
       const units = draft[KELAS_PATH];
       const target = findPatrolPoint(units, req.params.id);
       if (!target) throw Object.assign(new Error("Titik patroli tidak ditemukan."), { status: 404 });
-      assertAdminUnitScope(req.webUser, units, loadAdminUnitSettings(), target.unitName);
+      assertUnitManagementAccess(req.webUser, units, loadAdminUnitSettings(), target.unitName);
       delete target.unit.patrolPoints[req.params.id];
     });
     res.json({ ok: true });
@@ -2807,7 +2797,7 @@ app.delete("/api/classes/:name", requireWebAdmin, requireWebGlobalAdmin, async (
   res.json({ ok: true });
 });
 
-app.post("/api/students", requireWebAdmin, async (req, res) => {
+app.post("/api/students", async (req, res) => {
   const nomor = normalizeNomor(req.body.nomor);
   const originalNomor = normalizeNomor(req.body.originalNomor);
   const nama = toTitleCase(String(req.body.nama || "").trim());
@@ -2835,17 +2825,11 @@ app.post("/api/students", requireWebAdmin, async (req, res) => {
       (draft) => {
         const kontak = draft[KONTAK_PATH];
         const kelas = draft[KELAS_PATH];
-        const existingUnit = originalSiswaId
-          ? findKelasSiswa(kelas, originalSiswaId)?.namaKelas : "";
-        if (originalSiswaId && !existingUnit) {
-          assertAdminUnitScope(req.webUser, kelas, loadAdminUnitSettings(), "", { global: true });
-        } else if (existingUnit) {
-          assertAdminUnitScope(req.webUser, kelas, loadAdminUnitSettings(), existingUnit);
-        }
-        if (namaKelas) {
-          assertAdminUnitScope(req.webUser, kelas, loadAdminUnitSettings(), namaKelas);
-        } else {
-          assertAdminUnitScope(req.webUser, kelas, loadAdminUnitSettings(), "", { global: true });
+        const settings = loadAdminUnitSettings();
+        if (originalSiswaId) assertMemberUnitAccess(req.webUser, kelas, settings, originalSiswaId, { allowUnassigned: true });
+        assertUnitManagementAccess(req.webUser, kelas, settings, namaKelas, { global: !namaKelas });
+        if (siswaId !== originalSiswaId && memberUnitNames(kelas, siswaId).length) {
+          assertMemberUnitAccess(req.webUser, kelas, settings, siswaId);
         }
         if (namaKelas && !kelas[namaKelas]) {
           throw new Error("Unit tidak lagi tersedia.");
@@ -2929,15 +2913,13 @@ app.post("/api/students", requireWebAdmin, async (req, res) => {
   res.json({ ok: true });
 });
 
-app.delete("/api/students/:number", requireWebAdmin, async (req, res) => {
+app.delete("/api/students/:number", async (req, res) => {
   const nomor = normalizeNomor(req.params.number);
   const siswaId = `${nomor}@c.us`;
   let foundStudent = false;
   try {
   await updateJSONAtomic([KONTAK_PATH, KELAS_PATH, IZIN_PATH], (draft) => {
-    const kelasSiswa = findKelasSiswa(draft[KELAS_PATH], siswaId);
-    assertAdminUnitScope(req.webUser, draft[KELAS_PATH], loadAdminUnitSettings(),
-      kelasSiswa?.namaKelas, { global: !kelasSiswa });
+    assertMemberUnitAccess(req.webUser, draft[KELAS_PATH], loadAdminUnitSettings(), siswaId, { allowUnassigned: true });
     const kontak = draft[KONTAK_PATH];
     if (!kontak[siswaId]) return;
     foundStudent = true;
@@ -3002,12 +2984,17 @@ app.post(
     } catch (error) {
       return res.status(400).json({ error: error.message });
     }
-    writePrivateFile(path.join(FACE_REC, `${nomor}.jpg`), req.file.buffer);
-    deletePrivateFileSafely(
-      path.join(FACE_DB, `${nomor}.jpg`),
-      FACE_DB,
-      `foto duplikat ${nomor}`
-    );
+    try {
+      await jsonState.exclusive(async () => {
+        assertMemberUnitAccess(req.webUser, loadKelas(), loadAdminUnitSettings(), siswaId);
+        if (!loadJSON(KONTAK_PATH)[siswaId]) throw scopeError("Anggota tidak ditemukan.", 404);
+        writePrivateFile(path.join(FACE_REC, `${nomor}.jpg`), req.file.buffer);
+        deletePrivateFileSafely(path.join(FACE_DB, `${nomor}.jpg`), FACE_DB, `foto duplikat ${nomor}`);
+      });
+    } catch (error) {
+      if (error.code === "ADMIN_UNIT_SCOPE") return res.status(error.status || 403).json({ error: error.message });
+      throw error;
+    }
     res.json({ ok: true });
   }
 );

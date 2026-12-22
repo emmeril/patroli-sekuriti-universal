@@ -204,7 +204,7 @@ Petugas dapat mengulangi proses pada titik lain maupun mengunjungi kembali titik
 | --- | --- |
 | Administrator pusat | Mengelola unit, titik, anggota, pengguna, bot, laporan, serta pengaturan aplikasi. |
 | Administrator unit | Mengelola titik, anggota, laporan, dan operator pada satu unit yang ditetapkan. |
-| Operator unit | Memantau kunjungan dan laporan unit, mengelola foto referensi anggota serta bot WhatsApp unitnya. |
+| Pengelola Unit | Menambah, melihat, mengedit, menghapus titik patroli dan anggota, mengelola foto referensi, laporan, serta bot WhatsApp pada unit yang ditugaskan. |
 
 Administrator pusat dapat memilih unit aktif melalui header dashboard. Pilihan **Semua unit** membuka manajemen pusat, termasuk pengaturan akun administrator lainnya.
 

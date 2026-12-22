@@ -301,13 +301,14 @@ test("tabel titik memiliki kolom unit terpisah dan modal detail serta hapus", as
   const state = context.state;
   const point = { id: "point-1", name: "Gerbang", radius: 5, unitName: "REGU A", latitude: 0, longitude: 0, active: true };
   state.user = { role: "wali_kelas" };
+  state.data.kelas = [{ nama: "REGU B" }];
   state.openPatrolDetail(point);
   assert.equal(state.modal, "patrol-detail");
   assert.equal(state.patrolSelectedPoint.name, "Gerbang");
   state.closeModal();
   state.openPatrolDelete(point);
   assert.equal(state.modal, "");
-  state.user.role = "admin";
+  state.data.kelas = [{ nama: "REGU A" }];
   state.openPatrolDelete(point);
   assert.equal(state.modal, "patrol-delete");
   state.request = async () => { throw new Error("Gagal menghapus titik"); };
@@ -327,6 +328,27 @@ test("tabel titik memiliki kolom unit terpisah dan modal detail serta hapus", as
   release();
   await deleting;
   assert.equal(state.modal, "");
+});
+
+test("Pengelola Unit dapat menambah anggota dan titik hanya untuk unit yang ditugaskan", () => {
+  const inlineScript = dashboardPage.match(/<script>\s*(function dashboard\(\)[\s\S]*?)<\/script>/);
+  const context = {};
+  vm.runInNewContext(`${inlineScript[1]}\nstate = dashboard();`, context);
+  const state = context.state;
+  state.user = { role: "wali_kelas" };
+  state.data.kelas = [{ nama: "REGU A" }];
+  assert.equal(state.canManageUnitData, true);
+  assert.equal(state.canManageOwnedUnit("REGU A"), true);
+  assert.equal(state.canManageOwnedUnit("REGU B"), false);
+  assert.equal(state.canAssignUnassignedMember, false);
+  state.openModal("student");
+  assert.equal(state.student.kelas, "REGU A");
+  state.closeModal();
+  state.editStudent({ kelas: "REGU B" });
+  assert.equal(state.modal, "");
+  state.editPatrolPoint();
+  assert.equal(state.patrolForm.unitName, "REGU A");
+  assert.equal(state.modal, "patrol-point");
 });
 
 test("sesi WhatsApp aktif menampilkan tombol reset QR dengan status loading", () => {
