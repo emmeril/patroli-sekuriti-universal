@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#18344a" />
+  <title>Verifikasi Patroli</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #18344a; background: #eaf0f3; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    main { max-width: 480px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+    header { margin-bottom: 20px; }
+    #brand { color: #36566c; font-size: .9rem; font-weight: 650; margin: 0 0 12px; }
+    h1 { font-size: clamp(1.65rem, 6vw, 2.2rem); line-height: 1.2; letter-spacing: -.025em; margin: 0 0 8px; overflow-wrap: anywhere; }
+    p { line-height: 1.5; }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px 16px; color: #36566c; font-size: .95rem; margin: 0; }
+    .panel { border: 1px solid #cbd9e2; background: white; border-radius: 12px; padding: 16px; }
+    label { display: block; font-weight: 650; margin-bottom: 8px; }
+    input, button { font: inherit; min-height: 48px; border-radius: 7px; }
+    input { width: 100%; padding: 12px; border: 1px solid #8296a3; color: #18344a; }
+    button { font-weight: 650; background: #225b7c; border: 1px solid #225b7c; color: white; padding: 11px 14px; cursor: pointer; width: 100%; }
+    button.secondary { background: white; color: #225b7c; }
+    button:disabled { cursor: wait; opacity: .65; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #1966a0; outline-offset: 2px; }
+    .hint { color: #475b68; font-size: .875rem; margin: 8px 0 16px; }
+    .camera { position: relative; background: #10232e; border-radius: 8px; overflow: hidden; aspect-ratio: 3 / 4; max-height: 56vh; }
+    video, canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+    video { transform: scaleX(-1); }
+    #guide { position: absolute; inset: 13% 19%; border: 2px dashed #fff; border-radius: 50%; box-shadow: 0 0 0 999px #10232e44; pointer-events: none; }
+    .actions { display: grid; gap: 12px; margin-top: 14px; }
+    #status { color: #25495f; background: #e9f2f7; border-left: 4px solid #225b7c; padding: 12px; border-radius: 4px; font-size: .9rem; margin: 14px 0 0; overflow-wrap: anywhere; }
+    #status.error { color: #8e2424; background: #fff0ef; border-color: #a52828; }
+    #result h2 { margin: 0 0 8px; color: #17633f; font-size: 1.45rem; }
+    #result p { margin: 8px 0; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p id="brand">Verifikasi patroli</p>
+      <h1 id="pointName">Memuat titik patroli…</h1>
+      <p class="meta"><span id="unitName"></span><span id="radius"></span></p>
+    </header>
+    <section class="panel" id="verification">
+      <form id="identity" hidden>
+        <label for="number">Nomor WhatsApp petugas</label>
+        <input id="number" type="tel" autocomplete="tel" inputmode="tel" required placeholder="08xxxxxxxxxx" />
+        <p class="hint">Gunakan nomor yang sudah terdaftar pada unit Anda.</p>
+        <button id="start" type="submit">Mulai verifikasi</button>
+      </form>
+      <section id="cameraPanel" hidden aria-label="Verifikasi selfie">
+        <div class="camera">
+          <video id="video" autoplay muted playsinline></video>
+          <canvas id="canvas" hidden></canvas>
+          <div id="guide" aria-hidden="true"></div>
+        </div>
+        <p class="hint">Posisikan wajah di dalam garis. Lokasi GPS akan diperiksa saat foto dikirim.</p>
+        <div class="actions">
+          <button id="capture" type="button">Ambil selfie</button>
+          <button id="submit" type="button" hidden>Kirim patroli</button>
+          <button id="retake" type="button" class="secondary" hidden>Foto ulang</button>
+          <button id="changeNumber" type="button" class="secondary">Ubah nomor petugas</button>
+        </div>
+      </section>
+      <p id="status" role="status" aria-live="polite">Memeriksa QR titik patroli…</p>
+      <button id="reload" type="button" class="secondary" style="margin-top:12px" hidden>Muat ulang halaman</button>
+    </section>
+    <section class="panel" id="result" hidden aria-live="polite">
+      <h2>Patroli tercatat</h2>
+      <p id="resultDetail"></p>
+      <p class="hint">Notifikasi WhatsApp masuk antrean pengiriman. Anda dapat melanjutkan ke titik berikutnya.</p>
+    </section>
+  </main>
+  <script src="/patrol.js" defer></script>
+</body>
+</html>

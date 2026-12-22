@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#17324d" />
+    <title>Pengajuan Izin | Ruang Hadir</title>
+    <link href="/vendor/bootstrap.min.css" rel="stylesheet" />
+    <script defer src="/universal-copy.js"></script>
+    <style>
+      :root { --navy: #17324d; --school: #3976a8; --ink: #172533; --paper: rgba(255, 255, 255, .82); }
+      [hidden] { display: none !important; }
+      body { min-height: 100vh; margin: 0; color: var(--ink); font-family: "Trebuchet MS", sans-serif; background: radial-gradient(circle at 8% 4%, #c7ebff 0, transparent 30%), linear-gradient(145deg, #f8f5ec, #e4edf1); }
+      .page-shell { min-height: 100vh; max-width: 1140px; padding-top: calc(1.5rem + env(safe-area-inset-top)); padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+      .stage { width: 100%; }
+      .page-header { margin-bottom: clamp(1.75rem, 4vw, 3.5rem); }
+      .brand { font-size: 1.25rem; font-weight: 900; letter-spacing: -.03em; }
+      .step-badge { border: 1px solid rgba(23, 50, 77, .2); background: rgba(255, 255, 255, .6); font-size: .6875rem; font-weight: 900; letter-spacing: .12em; }
+      .eyebrow { color: var(--school); font-size: .75rem; font-weight: 900; letter-spacing: .2em; }
+      .hero-title { font-size: clamp(2.5rem, 7vw, 4.5rem); font-weight: 900; line-height: .95; letter-spacing: -.05em; }
+      .hero-copy { max-width: 30rem; }
+      .info-box { min-height: 3rem; border-left: 4px solid var(--school); border-radius: 4px 12px 12px 4px; background: rgba(23, 50, 77, .07); font-size: .875rem; font-weight: 700; line-height: 1.35rem; }
+      .camera-panel { width: 100%; max-width: 31rem; margin-inline: auto; padding: clamp(.75rem, 2vw, 1rem); border: 1px solid rgba(23, 50, 77, .14); border-radius: 32px 32px 12px 32px; background: var(--paper); box-shadow: 0 1.5rem 4rem rgba(23, 50, 77, .14); backdrop-filter: blur(12px); }
+      .camera-frame { position: relative; width: 100%; max-height: 62vh; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 24px 24px 8px 24px; background: #071522; }
+      .camera-media { width: 100%; height: 100%; object-fit: cover; }
+      video.camera-media { transform: scaleX(-1); }
+      .face-guide { pointer-events: none; position: absolute; inset: 12% 16%; border: 2px dashed rgba(224, 242, 254, .8); border-radius: 48%; box-shadow: 0 0 0 999px rgba(7, 21, 34, .25); }
+      .btn-navy { --bs-btn-color: #fff; --bs-btn-bg: var(--navy); --bs-btn-border-color: var(--navy); --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #0e253a; --bs-btn-hover-border-color: #0e253a; --bs-btn-disabled-color: #fff; --bs-btn-disabled-bg: var(--navy); --bs-btn-disabled-border-color: var(--navy); --bs-btn-disabled-opacity: .62; color: #fff; font-weight: 900; min-height: 3.25rem; }
+      .btn-outline-navy { --bs-btn-color: var(--navy); --bs-btn-border-color: rgba(23, 50, 77, .3); --bs-btn-hover-bg: var(--navy); --bs-btn-hover-border-color: var(--navy); font-weight: 900; min-height: 3.25rem; background: rgba(255, 255, 255, .7); }
+      .btn:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; box-shadow: none; }
+      .evidence-card { width: 100%; max-width: 31rem; margin-inline: auto; border: 1px solid rgba(23, 50, 77, .14); border-radius: 12px 32px 32px 32px; background: var(--paper); box-shadow: 0 1.5rem 4rem rgba(23, 50, 77, .14); backdrop-filter: blur(12px); }
+      .evidence-actions { display: grid; gap: 1rem; }
+      .evidence-actions .btn { height: auto; padding: .8rem 1rem; line-height: 1.35; white-space: normal; }
+      .proof-image { width: 100%; max-height: 340px; object-fit: contain; background: #f1f5f9; }
+      .success-card { width: min(100%, 36rem); border: 1px solid rgba(23, 50, 77, .18); border-radius: 8px 36px 36px 36px; background: rgba(255, 255, 255, .78); box-shadow: 0 1.5rem 4rem rgba(23, 50, 77, .14); }
+      .success-icon { width: 5.5rem; height: 5.5rem; color: #fff; background: var(--navy); font-size: 3rem; font-weight: 900; box-shadow: 0 .75rem 2rem rgba(23, 50, 77, .25); }
+      @media (max-width: 991.98px) { .page-shell { max-width: 38rem; } .page-header { margin-bottom: 1.5rem; } .hero-copy { text-align: center; margin-inline: auto; } .camera-frame { max-height: 56vh; } }
+      @media (max-width: 575.98px) { .page-shell { padding-inline: 1rem; } .camera-panel { border-radius: 24px 24px 8px 24px; } .camera-frame { max-height: 52vh; border-radius: 18px 18px 6px 18px; } .evidence-card { border-radius: 8px 24px 24px 24px; } .evidence-actions { gap: .875rem; } .hero-title { font-size: clamp(2.35rem, 13vw, 3.25rem); } }
+    </style>
+  </head>
+  <body>
+    <main class="container page-shell d-flex align-items-center px-3 px-sm-4">
+      <div class="stage" id="permissionStage">
+        <header class="page-header d-flex align-items-center justify-content-between gap-3">
+          <div class="brand">Ruang Hadir</div>
+          <div class="step-badge rounded-pill px-3 py-2 text-uppercase" id="step">Tahap 1 dari 2</div>
+        </header>
+        <div class="row align-items-center g-4 g-lg-5">
+          <section class="col-lg-5 hero-copy">
+            <p class="eyebrow mb-3 text-uppercase">Pengajuan izin</p>
+            <h1 class="hero-title" id="title">Verifikasi dirimu.</h1>
+            <p class="mt-3 mb-0 text-secondary lh-lg" id="lead">Selfie harus diambil langsung dari kamera depan.</p>
+            <div class="info-box d-flex align-items-center mt-3 px-3 py-2 text-start" id="reason">Memuat alasan izin...</div>
+          </section>
+          <div class="col-lg-7">
+            <section class="camera-panel d-flex flex-column gap-3" id="selfieStage">
+              <div class="camera-frame">
+                <video class="camera-media" id="video" autoplay muted playsinline></video>
+                <canvas class="camera-media" id="canvas" style="display: none"></canvas>
+                <div class="face-guide" id="guide"></div>
+              </div>
+              <div class="info-box d-flex align-items-center px-3 py-2" id="status">Memeriksa tautan izin...</div>
+              <div class="row g-2">
+                <div class="col-12"><button type="button" class="btn btn-navy w-100" id="capture" disabled>Ambil selfie</button></div>
+                <div class="col-12 col-sm-6"><button type="button" class="btn btn-outline-navy w-100" id="retake" hidden>Foto ulang</button></div>
+                <div class="col-12 col-sm-6"><button type="button" class="btn btn-navy w-100" id="verify" hidden>Verifikasi wajah</button></div>
+              </div>
+            </section>
+            <section class="evidence-card p-4 p-sm-5" id="evidenceStage" hidden>
+              <p class="eyebrow mb-2 text-uppercase">Tahap terakhir</p>
+              <h2 class="h3 fw-bold">Unggah bukti izin</h2>
+              <p class="mb-4 mt-2 text-secondary lh-lg">Ambil foto surat menggunakan kamera atau pilih foto bukti yang sudah tersimpan di galeri.</p>
+              <div class="evidence-actions">
+                <label class="btn btn-outline-navy d-flex align-items-center justify-content-center w-100" for="evidence">Pilih atau foto bukti</label>
+                <input class="visually-hidden" id="evidence" type="file" accept="image/jpeg,image/png" />
+                <img class="proof-image rounded-3" id="proof" alt="Pratinjau bukti izin" hidden />
+                <button type="button" class="btn btn-navy w-100" id="submitEvidence" disabled>Kirim pengajuan izin</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+      <section class="success-card mx-auto p-4 p-sm-5 text-center" id="successStage" hidden>
+        <div class="success-icon rounded-circle d-flex align-items-center justify-content-center mx-auto mb-4" aria-hidden="true">&#10003;</div>
+        <p class="eyebrow mb-3 text-uppercase">Pengajuan tercatat</p>
+        <h1 class="hero-title">Berhasil.</h1>
+        <p class="mt-4 mb-2 fs-5 fw-bold">Izin berhasil dikirim.</p>
+        <p class="mb-0 text-secondary lh-lg">Pengajuan izin dan bukti sudah dicatat serta diteruskan kepada pihak terkait.</p>
+        <p class="mt-4 mb-0 small text-secondary">Halaman ini sekarang boleh ditutup.</p>
+      </section>
+    </main>
+    <script>
+      const token = new URLSearchParams(location.search).get("token");
+      const video = document.querySelector("#video"), canvas = document.querySelector("#canvas"), guide = document.querySelector("#guide");
+      const statusBox = document.querySelector("#status"), capture = document.querySelector("#capture"), retake = document.querySelector("#retake"), verify = document.querySelector("#verify");
+      const evidenceInput = document.querySelector("#evidence"), proof = document.querySelector("#proof"), submitEvidence = document.querySelector("#submitEvidence");
+      let stream, selfieData, evidenceData, locationData;
+      function status(message,error=false){statusBox.textContent=message;statusBox.classList.toggle("border-danger",error);statusBox.classList.toggle("text-danger",error);}
+      function stopCamera(){if(stream)stream.getTracks().forEach(track=>track.stop());}
+      async function startCamera(){
+        if(!navigator.mediaDevices?.getUserMedia)throw new Error("Kamera tidak tersedia. Buka tautan ini di Chrome/Safari melalui HTTPS.");
+        try{
+          stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:720},height:{ideal:960}},audio:false});
+          video.srcObject=stream;await video.play();
+        }catch(error){
+          if(error.name==="NotAllowedError")throw new Error("Akses kamera ditolak. Izinkan kamera di pengaturan browser lalu muat ulang halaman.");
+          if(error.name==="NotFoundError")throw new Error("Kamera depan tidak ditemukan di perangkat ini.");
+          throw new Error("Kamera tidak dapat dibuka. Tutup aplikasi lain yang memakai kamera lalu muat ulang.");
+        }
+      }
+      function gps(){return new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(p=>resolve({latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy}),()=>reject(new Error("Lokasi tidak dapat dibaca. Izinkan GPS lalu muat ulang.")),{enableHighAccuracy:true,timeout:20000,maximumAge:0}));}
+      async function init(){
+        if(!token)throw new Error("Token izin tidak ditemukan.");
+        const response=await fetch(`/api/permission-camera/${encodeURIComponent(token)}`),data=await response.json();
+        if(!response.ok)throw new Error(data.error||"Tautan tidak berlaku.");
+        document.querySelector("#title").textContent=`Halo, ${data.nama}.`;
+        document.querySelector("#reason").textContent=`Alasan: ${data.alasan}`;
+        if(data.verified)return showEvidence();
+        if(!window.isSecureContext)throw new Error("Kamera membutuhkan alamat HTTPS. Hubungi admin.");
+        status("Izinkan akses kamera depan...");
+        await startCamera();
+        status("Kamera siap. Sekarang izinkan lokasi GPS...");
+        locationData=await gps();capture.disabled=false;status(`Kamera dan GPS siap (akurasi ${Math.round(locationData.accuracy)} m).`);
+      }
+      capture.addEventListener("click",()=>{const w=video.videoWidth,h=video.videoHeight;if(!w||!h)return status("Kamera belum siap.",true);canvas.width=w;canvas.height=h;const c=canvas.getContext("2d");c.translate(w,0);c.scale(-1,1);c.drawImage(video,0,0,w,h);selfieData=canvas.toDataURL("image/jpeg",.86);video.hidden=true;canvas.style.display="block";guide.hidden=true;capture.hidden=true;retake.hidden=false;verify.hidden=false;status("Periksa selfie, lalu verifikasi wajah.");});
+      retake.addEventListener("click",()=>{selfieData=null;canvas.style.display="none";video.hidden=false;guide.hidden=false;capture.hidden=false;retake.hidden=true;verify.hidden=true;status("Ambil selfie dengan wajah terlihat jelas.");});
+      verify.addEventListener("click",async()=>{verify.disabled=true;retake.disabled=true;status("Memverifikasi wajah dan mencatat lokasi...");try{locationData=await gps();const response=await fetch(`/api/permission-camera/${encodeURIComponent(token)}/verify`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image:selfieData,...locationData})}),data=await response.json();if(!response.ok)throw new Error(data.error||"Verifikasi gagal.");showEvidence();}catch(error){status(error.message,true);verify.hidden=true;retake.hidden=true;}});
+      function showEvidence(){stopCamera();document.querySelector("#selfieStage").hidden=true;document.querySelector("#evidenceStage").hidden=false;document.querySelector("#step").textContent="Tahap 2 dari 2";document.querySelector("#title").textContent="Lengkapi buktinya.";document.querySelector("#lead").textContent="Wajah cocok. Sekarang unggah surat atau bukti izin secara terpisah.";}
+      evidenceInput.addEventListener("change",()=>{const file=evidenceInput.files[0];if(!file)return;if(!/^image\/(jpeg|png)$/.test(file.type)||file.size>6*1024*1024)return alert("Bukti harus JPG/PNG dan maksimal 6 MB.");const reader=new FileReader();reader.onload=()=>{evidenceData=reader.result;proof.src=evidenceData;proof.hidden=false;submitEvidence.disabled=false;};reader.readAsDataURL(file);});
+      submitEvidence.addEventListener("click",async()=>{submitEvidence.disabled=true;submitEvidence.textContent="Mengirim...";try{const response=await fetch(`/api/permission-camera/${encodeURIComponent(token)}/evidence`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image:evidenceData})}),data=await response.json();if(!response.ok)throw new Error(data.error||"Pengajuan gagal.");document.querySelector("#permissionStage").hidden=true;document.querySelector("#successStage").hidden=false;}catch(error){alert(error.message);submitEvidence.disabled=false;submitEvidence.textContent="Kirim pengajuan izin";}});
+      window.addEventListener("pagehide",stopCamera);init().catch(error=>{status(error.message||"Halaman tidak dapat dimulai.",true);capture.disabled=true;});
+    </script>
+  </body>
+</html>

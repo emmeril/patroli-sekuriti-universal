@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ruang Hadir | Panel Administrasi</title>
+    <link rel="stylesheet" href="/dashboard.css" />
+    <script defer src="/universal-copy.js"></script>
+    <script defer src="/vendor/alpine.min.js"></script>
+    <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css" />
+    <style>
+      [x-cloak] { display: none !important; }
+      body { background: #f4f6f9; }
+      .paper-edge { background: #fff; border-top: 3px solid var(--accent, #3c8dbc); }
+      input:focus, select:focus, textarea:focus { border-color: #3c8dbc !important; box-shadow: 0 0 0 3px rgba(60,141,188,.12); }
+      input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+      .admin-card { border-radius: .5rem !important; border: 1px solid #e6e9ed; }
+      .data-table th { white-space: nowrap; background: #f8fafc; color: #475569; font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; }
+      .data-table th, .data-table td { border-bottom: 1px solid #e8edf2; padding: .8rem .9rem; vertical-align: middle; white-space: nowrap; }
+      .data-table tbody tr:hover { background: #f8fbfd; }
+      .sort-button { display: flex; width: 100%; align-items: center; gap: .5rem; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; text-transform: inherit; }
+      .sort-button:hover { color: #1e293b; }
+      .sort-button i { margin-left: .125rem; color: #94a3b8; }
+      .data-table thead th.text-center { background-image: none !important; cursor: default; }
+      .data-table thead th.text-center::before, .data-table thead th.text-center::after { display: none !important; content: none !important; }
+      @media (min-width: 768px) and (max-width: 1279px) {
+        .admin-card .mb-4.grid.gap-3.md\:grid-cols-2 { display: flex; flex-wrap: nowrap; align-items: center; overflow-x: auto; padding-bottom: .25rem; }
+        .admin-card .mb-4.grid.gap-3.md\:grid-cols-2 > label { flex: 0 0 auto; }
+        .admin-card .mb-4.grid.gap-3.md\:grid-cols-2 > .relative { flex: 1 1 180px; min-width: 180px; }
+        .admin-card .mb-4.grid.gap-3.md\:grid-cols-2 > select { flex: 0 0 140px; min-width: 140px; }
+        .admin-card .mb-4.grid.gap-3.md\:grid-cols-2 > input[type="date"] { flex: 0 0 135px; min-width: 135px; }
+        .admin-card .mb-4.grid.gap-3.md\:grid-cols-2 > button { flex: 0 0 auto; }
+      }
+      .navbar-primary { flex: 1 1 0; min-width: 0; }
+      .navbar-controls { display: flex; align-items: center; flex: 0 0 auto; flex-wrap: nowrap; gap: .5rem; min-width: 0; white-space: nowrap; }
+      .navbar-unit-field { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+      .navbar-unit-select { display: block; width: clamp(8rem, 21vw, 14rem); max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+      .navbar-page-heading { flex: 1 1 auto; min-width: 0; }
+      .navbar-user-label { display: none; max-width: 10rem; min-width: 0; }
+      @media (max-width: 767px) {
+        .navbar-primary { flex: 0 0 auto; }
+        .navbar-page-heading { display: none; }
+        .navbar-controls { flex: 1 1 auto; justify-content: flex-end; }
+        .navbar-unit-field { flex: 0 1 15rem; }
+        .navbar-unit-select { width: 100%; }
+      }
+      @media (min-width: 1280px) {
+        .navbar-user-label { display: block; }
+      }
+      @media (min-width: 1024px) {
+        .admin-content { margin-left: 256px; transition: margin-left .25s ease; }
+        .sidebar-shell { width: 256px; transition: width .25s ease; }
+        .sidebar-collapsed .admin-content { margin-left: 72px; }
+        .sidebar-collapsed .sidebar-shell { width: 72px; }
+        .sidebar-collapsed .sidebar-label, .sidebar-collapsed .sidebar-profile, .sidebar-collapsed .sidebar-brand-copy, .sidebar-collapsed .sidebar-section { display: none; }
+        .sidebar-collapsed .sidebar-settings-menu { display: none !important; }
+        .sidebar-collapsed .sidebar-link { justify-content: center; padding-left: .75rem; padding-right: .75rem; }
+      }
+    </style>
+  </head>
+  <body class="min-h-screen bg-paper font-body text-ink" x-data="dashboard()" x-init="init()">
+
+    <section x-show="authChecked && !user" x-cloak class="fixed inset-0 z-50 grid min-h-screen bg-[#d9e2e8] lg:grid-cols-[1.1fr_.9fr]">
+      <div class="relative hidden overflow-hidden bg-gradient-to-br from-[#18344a] via-[#245b79] to-[#3c8dbc] p-16 text-white lg:flex lg:flex-col lg:justify-between">
+        <div class="absolute -right-28 -top-28 h-96 w-96 rounded-full border-[70px] border-white/5"></div><div class="absolute -bottom-36 -left-28 h-96 w-96 rounded-full bg-white/5"></div>
+        <div class="relative flex items-center gap-3"><div class="grid h-12 w-12 overflow-hidden place-items-center rounded bg-white text-xl font-black text-[#3c8dbc]"><template x-if="brand.hasLogo"><img :src="brand.logoUrl" :alt="'Logo ' + brand.name" class="h-full w-full object-contain p-1" /></template><template x-if="!brand.hasLogo"><span x-text="brandInitials"></span></template></div><div><strong class="text-xl" x-text="brand.name"></strong><p class="text-sm text-white/60">Sistem Patroli Sekuriti</p></div></div>
+        <div class="relative max-w-xl"><p class="mb-4 text-sm font-bold uppercase tracking-[.25em] text-cyan-200">Patroli sekuriti</p><h1 class="text-5xl font-bold leading-tight">Pantau kunjungan setiap titik patroli.</h1><p class="mt-5 text-lg leading-8 text-white/70">Kelola titik QR, petugas, verifikasi wajah, dan laporan kunjungan.</p></div>
+        <p class="relative text-sm text-white/45"><span x-text="brand.name"></span> &copy; 2026</p>
+      </div>
+      <div class="grid place-items-center px-5 py-10">
+      <div class="w-full max-w-md rounded-lg border border-slate-200 bg-white p-7 shadow-xl sm:p-9">
+        <div class="mb-7 text-center"><div class="mx-auto mb-4 grid h-14 w-14 overflow-hidden place-items-center rounded bg-[#3c8dbc] text-xl font-black text-white lg:hidden"><template x-if="brand.hasLogo"><img :src="brand.logoUrl" :alt="'Logo ' + brand.name" class="h-full w-full bg-white object-contain p-1" /></template><template x-if="!brand.hasLogo"><span x-text="brandInitials"></span></template></div><h1 class="text-2xl font-bold text-slate-800">Masuk ke Panel</h1><p class="mt-1 text-sm text-slate-500">Gunakan akun dashboard Anda</p></div>
+        <form @submit.prevent="loginDashboard" class="space-y-5"><label class="block text-sm font-bold text-slate-700">Username<input x-model="login.username" autocomplete="username" required placeholder="Contoh: admin.organisasi" class="mt-2 w-full rounded border border-slate-300 px-4 py-3 outline-none" /></label><label class="block text-sm font-bold text-slate-700">Password<div class="relative mt-2"><input x-model="login.password" :type="showLoginPassword ? 'text' : 'password'" autocomplete="current-password" required placeholder="Masukkan password" class="w-full rounded border border-slate-300 py-3 pl-4 pr-12 outline-none" /><button type="button" @click="showLoginPassword=!showLoginPassword" :title="showLoginPassword ? 'Sembunyikan password' : 'Tampilkan password'" :aria-label="showLoginPassword ? 'Sembunyikan password' : 'Tampilkan password'" class="absolute inset-y-0 right-0 grid w-12 place-items-center text-slate-500"><i class="fa-solid" :class="showLoginPassword ? 'fa-eye-slash' : 'fa-eye'"></i></button></div></label><button :disabled="authLoading" class="w-full rounded bg-[#3c8dbc] py-3 font-bold text-white shadow-sm transition hover:bg-[#337da8] disabled:opacity-50" x-text="authLoading ? 'Memeriksa akun...' : 'Masuk ke dashboard'"></button></form>
+        <p x-show="loginError" class="mt-4 rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700" x-text="loginError"></p>
+      </div></div>
+    </section>
+
+    <div x-show="user" x-cloak :class="sidebarCollapsed ? 'sidebar-collapsed' : ''">
+      <div x-show="sidebarOpen" @click="sidebarOpen=false" x-transition.opacity class="fixed inset-0 z-30 bg-slate-950/50 lg:hidden"></div>
+      <aside class="sidebar-shell fixed inset-y-0 left-0 z-40 flex w-64 flex-col overflow-hidden bg-[#222d32] text-slate-300 shadow-xl transition-transform lg:translate-x-0" :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
+        <div class="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 bg-[#367fa9] px-4 text-white"><div class="grid h-9 w-9 shrink-0 overflow-hidden place-items-center rounded bg-white font-black text-[#367fa9]"><template x-if="brand.hasLogo"><img :src="brand.logoUrl" :alt="'Logo ' + brand.name" class="h-full w-full object-contain p-1" /></template><template x-if="!brand.hasLogo"><span x-text="brandInitials"></span></template></div><div class="sidebar-brand-copy min-w-0 whitespace-nowrap"><strong class="block truncate leading-tight" x-text="brand.name"></strong><span class="text-xs text-white/65">Panel Administrasi</span></div></div>
+        <div class="sidebar-profile flex items-center gap-3 border-b border-white/10 px-5 py-5"><div class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#3c8dbc] text-white"><i class="fa-solid fa-user-shield"></i></div><div class="min-w-0"><p class="truncate text-sm font-bold text-white" x-text="user?.nama"></p><p class="mt-1 text-xs"><i class="fa-solid fa-circle mr-1 text-[8px] text-emerald-400"></i><span x-text="roleLabel(user?.role)"></span></p></div></div>
+        <p class="sidebar-section px-5 pb-2 pt-5 text-[11px] font-bold uppercase tracking-widest text-slate-500">Menu utama</p>
+        <nav class="flex-1 space-y-1 overflow-y-auto px-3">
+          <template x-for="group in attendanceGroups" :key="group.id">
+            <div x-show="group.items.length">
+              <button @click="toggleAttendanceMenu(group.id)" :title="group.label" :aria-expanded="group.open" class="sidebar-link flex w-full items-center gap-3 rounded px-3 py-2.5 text-left text-sm transition" :class="group.items.some(item=>item.id===tab) ? 'bg-white/5 text-white' : 'hover:bg-white/5 hover:text-white'"><i class="w-5 shrink-0 text-center" :class="group.icon"></i><span class="sidebar-label whitespace-nowrap" x-text="group.label"></span><i class="sidebar-label fa-solid fa-angle-down ml-auto text-xs transition-transform" :class="group.open ? 'rotate-180' : ''"></i></button>
+              <div x-show="group.open" x-transition class="sidebar-settings-menu ml-4 mt-1 space-y-1 border-l border-white/10 pl-3">
+                <template x-for="item in group.items" :key="item.id"><button @click="changeTab(item.id)" :title="item.label" class="sidebar-link flex w-full items-center gap-3 rounded px-3 py-2 text-left text-sm transition" :class="tab === item.id ? 'bg-[#3c8dbc] text-white shadow' : 'hover:bg-white/5 hover:text-white'"><i class="w-5 shrink-0 text-center" :class="item.icon"></i><span class="sidebar-label whitespace-nowrap" x-text="item.label"></span></button></template>
+              </div>
+            </div>
+          </template>
+          <div x-show="settingsTabs.length">
+            <button @click="toggleSettingsMenu()" title="Pengaturan" :aria-expanded="settingsMenuOpen" class="sidebar-link flex w-full items-center gap-3 rounded px-3 py-2.5 text-left text-sm transition" :class="isSettingsTab ? 'bg-white/5 text-white' : 'hover:bg-white/5 hover:text-white'"><i class="fa-solid fa-gears w-5 shrink-0 text-center"></i><span class="sidebar-label whitespace-nowrap">Pengaturan</span><i class="sidebar-label fa-solid fa-angle-down ml-auto text-xs transition-transform" :class="settingsMenuOpen ? 'rotate-180' : ''"></i></button>
+            <div x-show="settingsMenuOpen" x-transition class="sidebar-settings-menu ml-4 mt-1 space-y-1 border-l border-white/10 pl-3">
+              <template x-for="item in settingsTabs" :key="item.id"><button @click="changeTab(item.id)" :title="item.label" class="sidebar-link flex w-full items-center gap-3 rounded px-3 py-2 text-left text-sm transition" :class="tab === item.id ? 'bg-[#3c8dbc] text-white shadow' : 'hover:bg-white/5 hover:text-white'"><i class="w-5 shrink-0 text-center" :class="item.icon"></i><span class="sidebar-label whitespace-nowrap" x-text="item.label"></span></button></template>
+            </div>
+          </div>
+        </nav>
+        <div class="border-t border-white/10 p-3"><button @click="logout" title="Keluar" class="sidebar-link flex w-full items-center gap-3 rounded px-3 py-2 text-left text-sm text-red-300 hover:bg-red-500/10"><i class="fa-solid fa-right-from-bracket w-5 text-center"></i><span class="sidebar-label whitespace-nowrap">Keluar</span></button></div>
+      </aside>
+
+      <div class="admin-content min-h-screen">
+      <header class="sticky top-0 z-20 flex h-16 min-w-0 flex-nowrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 shadow-sm sm:gap-4 sm:px-7">
+        <div class="navbar-primary flex min-w-0 items-center gap-2 sm:gap-4"><button type="button" @click="toggleSidebar()" aria-label="Buka atau tutup menu navigasi" title="Menu navigasi" class="grid h-11 w-11 shrink-0 place-items-center rounded border border-slate-300 text-slate-600 hover:bg-slate-100"><i class="fa-solid fa-bars"></i></button><div class="navbar-page-heading min-w-0"><h1 class="truncate text-sm font-bold text-slate-800 sm:text-base" x-text="currentTab.label"></h1><p class="hidden truncate text-xs text-slate-400 sm:block"><span x-text="brand.name"></span> / <span x-text="currentTab.label"></span></p></div></div>
+        <div class="navbar-controls">
+          <div x-show="user?.role === 'admin'" class="navbar-unit-field">
+            <select :value="data.adminUnitScope?.activeUnit || ''" @change="selectActiveUnit($event)"
+              :disabled="unitSwitching || loading" aria-label="Pilih unit aktif"
+              :title="data.adminUnitScope?.activeUnit || 'Semua unit'"
+              class="navbar-unit-select min-h-11 rounded border border-slate-400 bg-white px-2 text-sm text-slate-800">
+              <template x-if="!data.adminUnitScope?.restricted"><option value="">Semua unit</option></template>
+              <template x-for="name in data.availableUnits || []" :key="name"><option :value="name" x-text="name"></option></template>
+            </select>
+          </div>
+          <div class="relative shrink-0" @keydown.escape.window="userMenuOpen=false">
+          <button type="button" @click="userMenuOpen=!userMenuOpen" aria-label="Buka menu akun" aria-haspopup="true" :aria-expanded="userMenuOpen" class="flex min-h-11 shrink-0 flex-nowrap items-center gap-2 whitespace-nowrap rounded-lg px-2 py-1.5 text-right transition hover:bg-slate-100"><span class="navbar-user-label hidden min-w-0 xl:block"><strong class="block truncate text-sm text-slate-700" x-text="user?.nama"></strong><small class="block truncate text-slate-500" x-text="roleLabel(user?.role)"></small></span><span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-100 text-[#3c8dbc]"><i class="fa-solid fa-user"></i></span><i class="fa-solid fa-chevron-down shrink-0 text-xs text-slate-400 transition-transform" :class="userMenuOpen ? 'rotate-180' : ''"></i></button>
+          <div x-show="userMenuOpen" x-cloak x-transition.origin.top.right @click.outside="userMenuOpen=false" class="absolute right-0 top-full z-30 mt-2 w-72 overflow-hidden rounded-lg border border-slate-200 bg-white text-left shadow-xl"><div class="flex items-center gap-3 bg-slate-50 p-4"><span class="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#3c8dbc] text-lg text-white"><i class="fa-solid fa-user"></i></span><div class="min-w-0"><strong class="block truncate text-sm text-slate-800" x-text="user?.nama"></strong><span class="mt-1 inline-block rounded bg-blue-50 px-2 py-1 text-xs text-blue-700" x-text="roleLabel(user?.role)"></span></div></div><div class="space-y-3 p-4 text-sm"><div><p class="text-xs text-slate-400">Username</p><p class="mt-1 truncate font-bold text-slate-700" x-text="user?.username || '-'"></p></div><div><p class="text-xs text-slate-400">Nomor WhatsApp</p><p class="mt-1 font-bold text-slate-700" x-text="user?.nomor || '-'"></p></div></div><div class="border-t border-slate-200 p-2"><button type="button" @click="logout()" class="flex w-full items-center gap-2 rounded px-3 py-2 text-sm font-bold text-red-700 hover:bg-red-50"><i class="fa-solid fa-right-from-bracket"></i>Keluar</button></div></div>
+          </div>
+        </div>
+      </header>
+
+    <main class="mx-auto min-w-0 max-w-[1500px] px-3 py-5 sm:px-7 sm:py-6">
+      <div class="mb-5 min-w-0 sm:mb-6"><h2 class="flex min-w-0 items-center text-xl font-bold text-slate-800 sm:text-2xl"><i class="mr-2 shrink-0 text-[#3c8dbc]" :class="currentTab.icon"></i><span class="truncate" x-text="currentTab.label"></span></h2><p class="mt-1 text-sm text-slate-500">Kelola titik patroli dan aktivitas petugas.</p></div>
+      <section x-show="['ringkasan','izin'].includes(tab)" class="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <template x-for="card in cards" :key="card.label">
+          <div class="paper-edge rounded-lg p-5 shadow-card" :style="`--accent:${card.color}`">
+            <p class="text-xs font-bold uppercase tracking-[.18em] text-ink/45" x-text="card.label"></p>
+            <div class="mt-2 flex items-end justify-between">
+              <strong class="font-display text-4xl" x-text="card.value"></strong>
+              <span class="grid h-12 w-12 place-items-center rounded-full text-xl" :style="`background:${card.color}18;color:${card.color}`"><i :class="card.icon"></i></span>
+            </div>
+          </div>
+        </template>
+      </section>
+
+
+      <section class="admin-card overflow-hidden bg-white shadow-card">
+        <div class="p-4 sm:p-7">
+          <div x-show="loading" role="status" class="py-20 text-center text-slate-600" x-text="tab==='pengaturan' ? 'Memuat jadwal...' : 'Memuat data organisasi...'"></div>
+          <div x-show="!loading && user?.role === 'admin' && data.faceService && !data.faceService.ready" x-cloak class="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            <strong>Verifikasi wajah belum siap.</strong>
+            Pastikan dependensi sudah terpasang dan file model face-api tersedia di folder <code class="font-bold">models</code>.
+          </div>
+          <div data-bot-alert="student" x-show="!loading && !isSettingsTab && data.whatsappBots?.some(bot => !bot.ready)" x-cloak class="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            <strong>Ada Bot Anggota yang belum terhubung.</strong>
+            <button @click="changeTab('whatsapp')" class="font-bold underline">Buka Bot Anggota</button> untuk memindai QR.
+          </div>
+
+          <div x-show="!loading && tab === 'patroli'" x-cloak>
+            <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+              <div><h3 class="font-bold text-slate-700">Riwayat patroli</h3><p class="mt-1 text-sm text-slate-500">Kunjungan titik dengan selfie dan lokasi terverifikasi.</p></div>
+              <div class="flex flex-wrap gap-2"><button type="button" @click="changeTab('titik-patroli')" class="min-h-11 rounded border border-slate-400 px-4 text-sm font-bold text-[#225b7c]">Lihat titik patroli</button><button type="button" @click="changeTab('laporan-patroli')" class="min-h-11 rounded bg-[#225b7c] px-4 text-sm font-bold text-white">Laporan patroli</button></div>
+            </div>
+            <div class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div class="rounded border border-slate-200 p-4"><p class="text-sm text-slate-600">Kunjungan tercatat</p><strong class="mt-1 block text-3xl" x-text="patrolRows.length"></strong></div>
+              <div class="rounded border border-slate-200 p-4"><p class="text-sm text-slate-600">Titik dikunjungi</p><strong class="mt-1 block text-3xl" x-text="new Set(patrolRows.map(row=>row.pointId)).size"></strong></div>
+              <div class="rounded border border-slate-200 p-4"><p class="text-sm text-slate-600">Titik aktif saat ini</p><strong class="mt-1 block text-3xl" x-text="patrolPoints.filter(point=>point.active).length"></strong></div>
+            </div>
+            <div class="mb-4 flex flex-wrap items-end gap-3">
+              <label class="block flex-1 text-sm font-bold sm:flex-none">Tanggal<input type="date" x-model="patrolDate" @change="loadPatrol()" class="mt-1 block min-h-11 w-full rounded border border-slate-400 px-3" /></label>
+              <label class="block min-w-0 flex-1 text-sm font-bold">Cari kunjungan<input type="search" x-model="patrolSearch" placeholder="Nama petugas, titik, atau unit" class="mt-1 block min-h-11 w-full rounded border border-slate-400 px-3" /></label>
+              <button type="button" @click="loadPatrol()" :disabled="patrolLoading" class="min-h-11 rounded bg-[#225b7c] px-4 text-sm font-bold text-white">Muat ulang</button>
+            </div>
+            <p x-show="patrolError" role="alert" class="mb-4 rounded bg-red-50 p-3 text-sm text-red-700" x-text="patrolError"></p>
+            <p x-show="patrolLoading" role="status" class="py-8 text-center text-slate-600">Memuat riwayat patroli…</p>
+            <div x-show="!patrolLoading" class="overflow-x-auto">
+              <table class="data-table w-full text-left text-sm">
+                <thead><tr><th>Jam</th><th>Petugas</th><th>Titik patroli</th><th>Unit</th><th>Jarak / radius</th><th>Akurasi GPS</th><th>Selfie</th></tr></thead>
+                <tbody><template x-for="visit in filteredPatrolRows" :key="visit.id"><tr><td x-text="visit.time"></td><td x-text="visit.memberName"></td><td x-text="visit.pointName"></td><td x-text="visit.unitName"></td><td x-text="`${Number(visit.distance).toFixed(2)} / ${visit.radius} m`"></td><td x-text="`${Number(visit.location.accuracy).toFixed(2)} m`"></td><td><a :href="`/api/patrol-history/${visit.id}/photo`" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center font-bold text-[#225b7c] underline">Lihat foto</a></td></tr></template>
+                <tr x-show="!filteredPatrolRows.length"><td colspan="7" class="py-10 text-center text-slate-500">Belum ada kunjungan yang sesuai.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div x-show="!loading && tab === 'titik-patroli'" x-cloak>
+            <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+              <div><h3 class="font-bold text-slate-700">Titik patroli</h3><p class="mt-1 text-sm text-slate-600">Pasang QR pada lokasi sesuai koordinat yang ditentukan.</p></div>
+              <button x-show="user?.role==='admin'" type="button" x-ref="patrolAddButton" @click="editPatrolPoint(null,$event.currentTarget)" :disabled="!data.kelas.length" class="min-h-11 rounded bg-[#225b7c] px-4 text-sm font-bold text-white disabled:opacity-50">Tambah titik</button>
+            </div>
+            <p x-show="patrolError" role="alert" class="mb-4 rounded bg-red-50 p-3 text-sm text-red-700" x-text="patrolError"></p>
+            <p x-show="patrolLoading" role="status" class="py-8 text-center text-slate-600">Memuat titik patroli…</p>
+            <div x-show="!patrolLoading" class="overflow-x-auto">
+              <table class="data-table w-full text-left text-sm"><thead><tr><th>Titik Patroli</th><th>Unit</th><th>Koordinat</th><th>Radius</th><th>Status</th><th>QR</th><th class="text-center">Aksi</th></tr></thead>
+                <tbody><template x-for="point in patrolPoints" :key="point.id"><tr><td><strong x-text="point.name"></strong></td><td x-text="point.unitName"></td><td><span x-text="point.latitude"></span>, <span x-text="point.longitude"></span></td><td x-text="`${point.radius} m`"></td><td x-text="point.active?'Aktif':'Nonaktif'"></td><td><div class="flex items-center gap-2"><button type="button" @click="printPatrolQr(point)" class="min-h-11 rounded border border-slate-300 px-3 font-bold text-[#225b7c]"><span class="inline-flex items-center gap-2"><i class="fa-solid fa-print" aria-hidden="true"></i>Cetak QR</span></button><a :href="patrolQrUrl(point)" :download="`${point.name}.svg`" title="Unduh QR" aria-label="Unduh QR" class="inline-grid h-11 w-11 place-items-center rounded bg-blue-50 text-blue-700"><i class="fa-solid fa-download" aria-hidden="true"></i></a></div></td><td><div class="flex justify-center gap-1"><button type="button" @click="openPatrolDetail(point,$event.currentTarget)" title="Detail titik patroli" aria-label="Detail titik patroli" class="rounded bg-blue-50 px-2.5 py-1.5 text-blue-700"><i class="fa-solid fa-eye" aria-hidden="true"></i></button><button type="button" x-show="user?.role==='admin'" @click="editPatrolPoint(point,$event.currentTarget)" title="Edit titik patroli" aria-label="Edit titik patroli" class="rounded bg-amber-50 px-2.5 py-1.5 text-amber-700"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button><button type="button" x-show="user?.role==='admin'" @click="openPatrolDelete(point,$event.currentTarget)" title="Hapus titik patroli" aria-label="Hapus titik patroli" class="rounded bg-red-50 px-2.5 py-1.5 text-red-700"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></div></td></tr></template>
+                <tr x-show="!patrolPoints.length"><td colspan="7" class="py-10 text-center text-slate-500">Belum ada titik patroli. Tambahkan titik untuk memulai.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div x-show="!loading && tab === 'laporan-patroli'" x-cloak>
+            <div class="mb-5"><h3 class="font-bold text-slate-700">Rekap kunjungan patroli</h3><p class="mt-1 text-sm text-slate-600">Pilih periode untuk melihat rekap petugas dan rincian kunjungan.</p></div>
+            <form @submit.prevent="loadPatrolReport()" class="mb-4 grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <label class="block min-w-0 text-sm font-bold">Dari tanggal<input type="date" required x-model="patrolReportStartDate" :max="patrolReportEndDate" class="mt-1 block min-h-11 w-full rounded border border-slate-400 px-3" /></label>
+              <label class="block min-w-0 text-sm font-bold">Sampai tanggal<input type="date" required x-model="patrolReportEndDate" :min="patrolReportStartDate" class="mt-1 block min-h-11 w-full rounded border border-slate-400 px-3" /></label>
+              <label class="block min-w-0 text-sm font-bold">Unit<select x-model="patrolReportUnit" class="mt-1 block min-h-11 w-full rounded border border-slate-400 bg-white px-3"><option value="">Semua unit</option><template x-for="unit in data.kelas" :key="unit.nama"><option :value="unit.nama" x-text="unit.nama"></option></template></select></label>
+              <label class="block min-w-0 text-sm font-bold">Cari petugas atau titik<input type="search" x-model="patrolReportSearch" placeholder="Nama, nomor, atau titik" class="mt-1 block min-h-11 w-full rounded border border-slate-400 px-3" /></label>
+              <div class="flex flex-wrap gap-2 sm:col-span-2 xl:col-span-4"><button type="submit" :disabled="patrolReportLoading" class="min-h-11 rounded bg-[#225b7c] px-4 text-sm font-bold text-white disabled:opacity-50" x-text="patrolReportLoading?'Memuat…':'Tampilkan laporan'"></button><button type="button" @click="downloadPatrolReport()" :disabled="patrolReportLoading" class="min-h-11 rounded bg-emerald-700 px-4 text-sm font-bold text-white disabled:opacity-50"><i class="fa-solid fa-file-excel mr-2" aria-hidden="true"></i>Unduh Excel</button></div>
+            </form>
+            <p x-show="patrolReportError" role="alert" class="mb-4 rounded bg-red-50 p-3 text-sm text-red-700" x-text="patrolReportError"></p>
+            <p x-show="patrolReportLoading" role="status" class="py-10 text-center text-slate-600">Memuat laporan patroli…</p>
+            <div x-show="!patrolReportLoading && !patrolReportError && patrolReport.startDate">
+              <p class="mb-4 text-sm font-bold text-slate-600" x-text="`${formatReportDate(patrolReport.startDate)} – ${formatReportDate(patrolReport.endDate)}${patrolReport.unit?' · '+patrolReport.unit:''}`"></p>
+              <div class="mb-6 grid gap-3 sm:grid-cols-3">
+                <div class="rounded border border-slate-200 p-4"><p class="text-sm text-slate-600">Total kunjungan</p><strong class="mt-1 block text-3xl" x-text="patrolReport.rows.length"></strong></div>
+                <div class="rounded border border-slate-200 p-4"><p class="text-sm text-slate-600">Petugas yang berpatroli</p><strong class="mt-1 block text-3xl" x-text="new Set(patrolReport.rows.map(row=>row.memberId)).size"></strong></div>
+                <div class="rounded border border-slate-200 p-4"><p class="text-sm text-slate-600">Titik dikunjungi</p><strong class="mt-1 block text-3xl" x-text="new Set(patrolReport.rows.map(row=>row.pointId)).size"></strong></div>
+              </div>
+              <div class="mb-6">
+                <div class="mb-3 flex flex-wrap items-end justify-between gap-2"><h4 class="font-bold text-slate-700">Rekap per petugas</h4><label class="text-sm text-slate-600">Tampil<select x-model.number="tables.patrolRecap.size" @change="tables.patrolRecap.page=1" class="ml-2 min-h-11 rounded border border-slate-400 px-2"><option>10</option><option>25</option><option>50</option></select></label></div>
+                <div class="overflow-x-auto"><table class="data-table w-full text-left text-sm"><thead><tr><th>Petugas</th><th>Nomor WhatsApp</th><th>Unit</th><th>Jumlah kunjungan</th><th>Titik dikunjungi</th><th>Hari patroli</th></tr></thead><tbody><template x-for="row in paginate(patrolReport.recap,'patrolRecap')" :key="row.memberId+':'+row.unitId"><tr><td x-text="row.memberName"></td><td x-text="row.memberId.replace('@c.us','')"></td><td x-text="row.unitName"></td><td x-text="row.visits"></td><td x-text="row.points"></td><td x-text="row.days"></td></tr></template><tr x-show="!patrolReport.recap.length"><td colspan="6" class="py-8 text-center text-slate-500">Belum ada kunjungan pada periode ini.</td></tr></tbody></table></div>
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm"><span class="text-slate-500" x-text="pageInfo('patrolRecap',patrolReport.recap.length)"></span><div class="flex gap-2"><button type="button" @click="prevPage('patrolRecap')" :disabled="tables.patrolRecap.page===1" class="min-h-11 rounded border px-3 disabled:opacity-40" aria-label="Halaman rekap sebelumnya">Sebelumnya</button><button type="button" @click="nextPage('patrolRecap',patrolReport.recap.length)" :disabled="tables.patrolRecap.page*tables.patrolRecap.size>=patrolReport.recap.length" class="min-h-11 rounded border px-3 disabled:opacity-40" aria-label="Halaman rekap berikutnya">Berikutnya</button></div></div>
+              </div>
+              <div>
+                <div class="mb-3 flex flex-wrap items-end justify-between gap-2"><h4 class="font-bold text-slate-700">Rincian kunjungan</h4><label class="text-sm text-slate-600">Tampil<select x-model.number="tables.patrolReport.size" @change="tables.patrolReport.page=1" class="ml-2 min-h-11 rounded border border-slate-400 px-2"><option>10</option><option>25</option><option>50</option><option>100</option></select></label></div>
+                <div class="overflow-x-auto"><table class="data-table w-full text-left text-sm"><thead><tr><th>Tanggal</th><th>Jam</th><th>Petugas</th><th>Unit</th><th>Titik patroli</th><th>Jarak / radius</th><th>Akurasi GPS</th><th>Selfie</th></tr></thead><tbody><template x-for="visit in paginate(patrolReport.rows,'patrolReport')" :key="visit.id"><tr><td x-text="formatReportDate(visit.date)"></td><td x-text="visit.time"></td><td x-text="visit.memberName"></td><td x-text="visit.unitName"></td><td x-text="visit.pointName"></td><td x-text="`${Number(visit.distance).toFixed(2)} / ${visit.radius} m`"></td><td x-text="`${Number(visit.location.accuracy).toFixed(2)} m`"></td><td><a :href="`/api/patrol-history/${visit.id}/photo`" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center font-bold text-[#225b7c] underline">Lihat foto</a></td></tr></template><tr x-show="!patrolReport.rows.length"><td colspan="8" class="py-8 text-center text-slate-500">Belum ada rincian kunjungan.</td></tr></tbody></table></div>
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm"><span class="text-slate-500" x-text="pageInfo('patrolReport',patrolReport.rows.length)"></span><div class="flex gap-2"><button type="button" @click="prevPage('patrolReport')" :disabled="tables.patrolReport.page===1" class="min-h-11 rounded border px-3 disabled:opacity-40" aria-label="Halaman rincian sebelumnya">Sebelumnya</button><button type="button" @click="nextPage('patrolReport',patrolReport.rows.length)" :disabled="tables.patrolReport.page*tables.patrolReport.size>=patrolReport.rows.length" class="min-h-11 rounded border px-3 disabled:opacity-40" aria-label="Halaman rincian berikutnya">Berikutnya</button></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div x-show="!loading && tab === 'ringkasan'" x-cloak>
+            <div class="mb-5"><h3 class="font-bold text-slate-700">Data Kehadiran</h3><p class="text-xs text-slate-500">Laporan harian anggota berdasarkan tanggal yang dipilih.</p></div>
+            <div class="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-[140px_minmax(240px,1fr)_180px_180px_minmax(260px,auto)_auto]"><label class="flex items-center gap-2 text-sm">Tampil<select x-model.number="tables.report.size" @change="tables.report.page=1" aria-label="Jumlah baris laporan" class="rounded border border-slate-300 px-2 py-2"><option>5</option><option>10</option><option>25</option><option>50</option></select></label><div class="relative"><i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400"></i><input x-model="tables.report.search" @input="tables.report.page=1" aria-label="Cari laporan" placeholder="Cari nama, unit, atau status..." class="w-full rounded border border-slate-300 py-2 pl-9 pr-3 text-sm" /></div><select x-model="tables.report.classFilter" @change="tables.report.page=1" aria-label="Filter unit laporan" class="rounded border border-slate-300 px-3 py-2 text-sm"><option value="">Semua unit</option><template x-for="k in data.kelas"><option :value="k.nama" x-text="k.nama"></option></template></select><select x-model="tables.report.statusFilter" @change="tables.report.page=1" aria-label="Filter status kehadiran" class="rounded border border-slate-300 px-3 py-2 text-sm"><option value="">Semua kehadiran</option><option value="present">Hadir</option><option value="on-time">Tepat waktu</option><option value="late">Terlambat</option><option value="permission">Izin</option><option value="absent">Belum hadir</option></select><div id="studentDailyReportControls" class="flex gap-2"><input type="date" x-model="reportDate" @change="loadReport()" aria-label="Tanggal laporan harian anggota" class="min-w-0 flex-1 rounded border border-slate-300 px-3 py-2 text-sm" /><button type="button" @click="loadReport()" class="min-h-11 whitespace-nowrap rounded border border-slate-500 bg-slate-100 px-3 py-2 text-sm text-slate-600 hover:bg-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d4ed8]"><i class="fa-solid fa-rotate mr-2"></i>Muat ulang</button></div><button x-show="hasTableFilters('report')" @click="resetTableFilters('report')" type="button" class="whitespace-nowrap rounded border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-100"><i class="fa-solid fa-filter-circle-xmark mr-2"></i>Reset</button></div>
+            <div class="overflow-x-auto border border-slate-200"><table class="data-table w-full min-w-[850px] text-left text-sm"><thead><tr><th>No</th><th :aria-sort="sortAria('report','name')"><button type="button" @click="toggleSort('report','name')" class="sort-button">Anggota<i class="fa-solid" :class="sortIcon('report','name')"></i></button></th><th :aria-sort="sortAria('report','class')"><button type="button" @click="toggleSort('report','class')" class="sort-button">Unit<i class="fa-solid" :class="sortIcon('report','class')"></i></button></th><th :aria-sort="sortAria('report','arrival')"><button type="button" @click="toggleSort('report','arrival')" class="sort-button">Masuk<i class="fa-solid" :class="sortIcon('report','arrival')"></i></button></th><th :aria-sort="sortAria('report','arrivalStatus')"><button type="button" @click="toggleSort('report','arrivalStatus')" class="sort-button">Status Masuk<i class="fa-solid" :class="sortIcon('report','arrivalStatus')"></i></button></th><th :aria-sort="sortAria('report','departure')"><button type="button" @click="toggleSort('report','departure')" class="sort-button">Pulang<i class="fa-solid" :class="sortIcon('report','departure')"></i></button></th><th :aria-sort="sortAria('report','note')"><button type="button" @click="toggleSort('report','note')" class="sort-button">Status Pulang<i class="fa-solid" :class="sortIcon('report','note')"></i></button></th></tr></thead><tbody><template x-for="(row,index) in pagedReport" :key="row.nomor"><tr><td x-text="rowNumber('report',index)"></td><td class="font-bold text-slate-700" x-text="row.nama"></td><td><span class="rounded bg-blue-50 px-2 py-1 text-xs text-blue-700" x-text="row.kelas"></span></td><td x-text="row.masuk"></td><td x-text="row.statusMasuk"></td><td x-text="row.pulang"></td><td><span x-text="row.izin || row.statusPulang"></span><a x-show="row.buktiIzin" :href="`/api/permissions/${report.tanggal}/${row.nomor}/evidence`" target="_blank" class="ml-2 text-[#3c8dbc]"><i class="fa-solid fa-paperclip"></i></a></td></tr></template><tr x-show="!filteredReport.length"><td colspan="7" class="py-10 text-center text-slate-400"><i class="fa-solid fa-inbox mb-2 block text-3xl"></i>Belum ada data absensi pada tanggal atau filter yang dipilih.</td></tr></tbody></table></div>
+            <div class="mt-4 flex flex-col items-center justify-between gap-3 text-sm sm:flex-row"><span class="text-slate-500" x-text="pageInfo('report', filteredReport.length)"></span><div class="flex gap-1"><button @click="prevPage('report')" class="rounded border px-3 py-1.5"><i class="fa-solid fa-chevron-left"></i></button><span class="rounded bg-[#3c8dbc] px-3 py-1.5 text-white" x-text="tables.report.page"></span><button @click="nextPage('report',filteredReport.length)" class="rounded border px-3 py-1.5"><i class="fa-solid fa-chevron-right"></i></button></div></div>
+          </div>
+
+          <div x-show="!loading && tab === 'laporan'" x-cloak>
+            <div class="mb-5"><h3 class="font-bold text-slate-700">Laporan Absensi</h3><p class="text-xs text-slate-500">Tampilkan laporan berdasarkan rentang tanggal, lalu unduh data yang sama dalam format Excel.</p></div>
+            <div id="attendanceReportToolbar" class="mb-3 grid items-end gap-3 md:grid-cols-2 xl:grid-cols-[110px_minmax(140px,1fr)_minmax(160px,1fr)_minmax(160px,1fr)_minmax(115px,auto)_minmax(140px,auto)]">
+              <label class="text-xs font-bold text-slate-600">Tampil<select x-model.number="tables.rangeReport.size" @change="tables.rangeReport.page=1" aria-label="Jumlah baris laporan rentang tanggal" class="mt-1 block w-full rounded border border-slate-300 px-2 py-2 text-sm font-normal"><option>10</option><option>25</option><option>50</option><option>100</option></select></label>
+              <label class="text-xs font-bold text-slate-600">Unit<select x-model="rangeUnitFilter" @change="loadRangeReport()" aria-label="Filter unit laporan absensi" class="mt-1 block w-full rounded border border-slate-300 px-3 py-2 text-sm font-normal"><option value="">Semua unit</option><template x-for="k in data.kelas" :key="k.nama"><option :value="k.nama" x-text="k.nama"></option></template></select></label>
+              <label class="text-xs font-bold text-slate-600">Dari<input type="date" x-model="rangeStartDate" :max="rangeEndDate" aria-label="Tanggal awal laporan absensi" class="mt-1 block w-full rounded border border-slate-500 px-3 py-2 text-sm font-normal" /></label>
+              <label class="text-xs font-bold text-slate-600">Sampai<input type="date" x-model="rangeEndDate" :min="rangeStartDate" aria-label="Tanggal akhir laporan absensi" class="mt-1 block w-full rounded border border-slate-500 px-3 py-2 text-sm font-normal" /></label>
+              <button type="button" @click="loadRangeReport()" :disabled="rangeReportLoading" class="min-h-11 whitespace-nowrap rounded border border-slate-500 bg-slate-100 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-200 disabled:opacity-50"><i class="fa-solid fa-table-list mr-2"></i><span x-text="rangeReportLoading ? 'Memuat...' : 'Tampilkan'"></span></button>
+              <button type="button" @click="downloadRangeReport()" :disabled="rangeReportLoading" class="min-h-11 whitespace-nowrap rounded bg-emerald-700 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50"><i class="fa-solid fa-file-excel mr-2"></i>Unduh Excel</button>
+            </div>
+            <p class="mb-4 text-sm text-slate-500 sm:text-right" x-text="rangeReportPeriodLabel"></p>
+
+            <div x-show="rangeReportLoading" role="status" aria-live="polite" class="py-12 text-center text-slate-500"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Memuat laporan absensi...</div>
+            <div x-show="!rangeReportLoading && rangeReportError" role="alert" class="rounded border border-red-200 bg-red-50 p-4 text-sm text-red-800"><strong>Laporan tidak dapat dimuat.</strong> <span x-text="rangeReportError"></span><button type="button" @click="loadRangeReport()" class="ml-2 font-bold underline">Coba lagi</button></div>
+
+            <div x-show="!rangeReportLoading && !rangeReportError">
+              <div class="overflow-x-auto border border-slate-200"><table class="data-table w-full min-w-[1250px] text-left text-sm"><thead><tr><th>No</th><th :aria-sort="sortAria('rangeReport','name')"><button type="button" @click="toggleSort('rangeReport','name')" class="sort-button">Anggota<i class="fa-solid" :class="sortIcon('rangeReport','name')"></i></button></th><th :aria-sort="sortAria('rangeReport','class')"><button type="button" @click="toggleSort('rangeReport','class')" class="sort-button">Unit<i class="fa-solid" :class="sortIcon('rangeReport','class')"></i></button></th><th :aria-sort="sortAria('rangeReport','totalDays')"><button type="button" @click="toggleSort('rangeReport','totalDays')" class="sort-button">Total Hari<i class="fa-solid" :class="sortIcon('rangeReport','totalDays')"></i></button></th><th :aria-sort="sortAria('rangeReport','present')"><button type="button" @click="toggleSort('rangeReport','present')" class="sort-button">Hadir<i class="fa-solid" :class="sortIcon('rangeReport','present')"></i></button></th><th :aria-sort="sortAria('rangeReport','onTime')"><button type="button" @click="toggleSort('rangeReport','onTime')" class="sort-button">Tepat Waktu<i class="fa-solid" :class="sortIcon('rangeReport','onTime')"></i></button></th><th :aria-sort="sortAria('rangeReport','late')"><button type="button" @click="toggleSort('rangeReport','late')" class="sort-button">Terlambat<i class="fa-solid" :class="sortIcon('rangeReport','late')"></i></button></th><th :aria-sort="sortAria('rangeReport','permission')"><button type="button" @click="toggleSort('rangeReport','permission')" class="sort-button">Izin<i class="fa-solid" :class="sortIcon('rangeReport','permission')"></i></button></th><th :aria-sort="sortAria('rangeReport','absent')"><button type="button" @click="toggleSort('rangeReport','absent')" class="sort-button">Belum Hadir<i class="fa-solid" :class="sortIcon('rangeReport','absent')"></i></button></th><th :aria-sort="sortAria('rangeReport','departed')"><button type="button" @click="toggleSort('rangeReport','departed')" class="sort-button">Sudah Pulang<i class="fa-solid" :class="sortIcon('rangeReport','departed')"></i></button></th><th :aria-sort="sortAria('rangeReport','notDeparted')"><button type="button" @click="toggleSort('rangeReport','notDeparted')" class="sort-button">Belum Pulang<i class="fa-solid" :class="sortIcon('rangeReport','notDeparted')"></i></button></th></tr></thead><tbody><template x-for="(row,index) in pagedRangeReport" :key="row.nomor"><tr><td x-text="rowNumber('rangeReport',index)"></td><td><div class="font-bold text-slate-700" x-text="row.nama"></div><div class="text-xs text-slate-500" x-text="row.nomor"></div></td><td><span class="rounded bg-blue-50 px-2 py-1 text-xs text-blue-700" x-text="row.kelas"></span></td><td x-text="row.totalHari"></td><td x-text="row.hadir"></td><td x-text="row.tepatWaktu"></td><td x-text="row.terlambat"></td><td x-text="row.izin"></td><td x-text="row.belumHadir"></td><td x-text="row.sudahPulang"></td><td x-text="row.belumPulang"></td></tr></template><tr x-show="!rangeReportRecapRows.length"><td colspan="11" class="py-10 text-center text-slate-500"><i class="fa-solid fa-inbox mb-2 block text-3xl"></i>Belum ada data absensi pada rentang tanggal yang dipilih.</td></tr></tbody></table></div>
+              <div class="mt-4 flex flex-col items-center justify-between gap-3 text-sm sm:flex-row"><span class="text-slate-500" x-text="pageInfo('rangeReport', rangeReportRecapRows.length)"></span><div class="flex gap-1"><button type="button" @click="prevPage('rangeReport')" aria-label="Halaman laporan sebelumnya" class="rounded border px-3 py-1.5"><i class="fa-solid fa-chevron-left"></i></button><span class="rounded bg-[#3c8dbc] px-3 py-1.5 text-white" x-text="tables.rangeReport.page"></span><button type="button" @click="nextPage('rangeReport',rangeReportRecapRows.length)" aria-label="Halaman laporan berikutnya" class="rounded border px-3 py-1.5"><i class="fa-solid fa-chevron-right"></i></button></div></div>
+            </div>
+          </div>
+
+          <div x-show="!loading && tab === 'siswa'" x-cloak>
+            <div class="mb-5 flex items-center justify-between"><div><h3 class="font-bold text-slate-700">Daftar Anggota</h3><p class="text-xs text-slate-400" x-text="user?.role === 'admin' ? 'Kelola anggota dan foto verifikasi' : 'Unggah foto verifikasi anggota di unit Anda'"></p></div><button x-show="user?.role === 'admin'" @click="openModal('student')" class="rounded bg-[#3c8dbc] px-4 py-2 text-sm font-bold text-white"><i class="fa-solid fa-plus mr-2"></i>Tambah Anggota</button></div>
+            <div class="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-[140px_minmax(240px,1fr)_200px_180px_auto]"><label class="flex items-center gap-2 text-sm">Tampil<select x-model.number="tables.students.size" @change="tables.students.page=1" aria-label="Jumlah baris anggota" class="rounded border px-2 py-2"><option>5</option><option>10</option><option>25</option><option>50</option></select></label><div class="relative"><i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400"></i><input x-model="tables.students.search" @input="tables.students.page=1" aria-label="Cari anggota" placeholder="Cari anggota atau nomor WhatsApp..." class="w-full rounded border py-2 pl-9 pr-3 text-sm" /></div><select x-model="tables.students.classFilter" @change="tables.students.page=1" aria-label="Filter unit anggota" class="rounded border px-3 py-2 text-sm"><option value="">Semua unit</option><option value="__none">Tanpa unit</option><template x-for="k in data.kelas"><option :value="k.nama" x-text="k.nama"></option></template></select><select x-model="tables.students.photoFilter" @change="tables.students.page=1" aria-label="Filter foto anggota" class="rounded border px-3 py-2 text-sm"><option value="">Semua foto</option><option value="available">Foto tersedia</option><option value="missing">Belum ada foto</option></select><button x-show="hasTableFilters('students')" @click="resetTableFilters('students')" type="button" class="whitespace-nowrap rounded border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-100"><i class="fa-solid fa-filter-circle-xmark mr-2"></i>Reset</button></div>
+            <div class="overflow-x-auto border"><table class="data-table w-full min-w-[900px] text-left text-sm"><thead><tr><th>No</th><th :aria-sort="sortAria('students','name')"><button type="button" @click="toggleSort('students','name')" class="sort-button">Nama<i class="fa-solid" :class="sortIcon('students','name')"></i></button></th><th :aria-sort="sortAria('students','phone')"><button type="button" @click="toggleSort('students','phone')" class="sort-button">WhatsApp<i class="fa-solid" :class="sortIcon('students','phone')"></i></button></th><th :aria-sort="sortAria('students','class')"><button type="button" @click="toggleSort('students','class')" class="sort-button">Unit<i class="fa-solid" :class="sortIcon('students','class')"></i></button></th><th :aria-sort="sortAria('students','parent')"><button type="button" @click="toggleSort('students','parent')" class="sort-button">Kontak Darurat<i class="fa-solid" :class="sortIcon('students','parent')"></i></button></th><th :aria-sort="sortAria('students','photo')"><button type="button" @click="toggleSort('students','photo')" class="sort-button">Foto<i class="fa-solid" :class="sortIcon('students','photo')"></i></button></th><th class="text-center">Aksi</th></tr></thead><tbody><template x-for="(s,index) in pagedStudents" :key="s.id"><tr><td x-text="rowNumber('students',index)"></td><td class="font-bold" x-text="s.nama"></td><td x-text="s.nomor"></td><td x-text="s.kelas || '-' "></td><td x-text="s.orangTua || '-' "></td><td><span class="rounded px-2 py-1 text-xs" :class="s.punyaFoto?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-500'" x-text="s.punyaFoto?'Tersedia':'Belum ada'"></span></td><td><div class="flex justify-center gap-1"><label title="Unggah foto" class="cursor-pointer rounded bg-emerald-50 px-2.5 py-1.5 text-emerald-700"><i class="fa-solid fa-camera"></i><input type="file" accept="image/*" class="hidden" @change="uploadPhoto(s.nomor,$event)" /></label><button x-show="user?.role === 'admin'" @click="editStudent(s)" title="Edit" class="rounded bg-amber-50 px-2.5 py-1.5 text-amber-700"><i class="fa-solid fa-pen-to-square"></i></button><button x-show="user?.role === 'admin'" @click="removeStudent(s)" title="Hapus" class="rounded bg-red-50 px-2.5 py-1.5 text-red-700"><i class="fa-solid fa-trash"></i></button></div></td></tr></template><tr x-show="!filteredStudents.length"><td colspan="7" class="py-10 text-center text-slate-400">Data tidak ditemukan</td></tr></tbody></table></div><div class="mt-4 flex items-center justify-between text-sm"><span x-text="pageInfo('students',filteredStudents.length)" class="text-slate-500"></span><div class="flex gap-1"><button @click="prevPage('students')" class="rounded border px-3 py-1.5"><i class="fa-solid fa-chevron-left"></i></button><span class="rounded bg-[#3c8dbc] px-3 py-1.5 text-white" x-text="tables.students.page"></span><button @click="nextPage('students',filteredStudents.length)" class="rounded border px-3 py-1.5"><i class="fa-solid fa-chevron-right"></i></button></div></div>
+          </div>
+
+          <div x-show="!loading && tab === 'kelas'" x-cloak>
+            <div class="mb-5 flex items-center justify-between gap-3"><div class="min-w-0"><h3 class="font-bold">Daftar Unit</h3><p class="text-xs text-slate-400">Data kelompok organisasi. Pengelola unit dikelola melalui Manajemen Pengguna.</p></div><button x-show="canManageUnits" x-cloak @click="openModal('class')" class="shrink-0 whitespace-nowrap rounded bg-[#3c8dbc] px-4 py-2 text-sm font-bold text-white"><i class="fa-solid fa-plus mr-2"></i>Tambah Unit</button></div>
+            <div class="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-[140px_minmax(240px,1fr)_180px_auto]"><label class="flex items-center gap-2 text-sm">Tampil<select x-model.number="tables.classes.size" @change="tables.classes.page=1" aria-label="Jumlah baris unit" class="rounded border px-2 py-2"><option>5</option><option>10</option><option>25</option></select></label><div class="relative"><i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400"></i><input x-model="tables.classes.search" @input="tables.classes.page=1" aria-label="Cari unit" placeholder="Cari unit atau pengelola unit..." class="w-full rounded border py-2 pl-9 pr-3 text-sm" /></div><select x-model="tables.classes.studentFilter" @change="tables.classes.page=1" aria-label="Filter isi unit" class="rounded border px-3 py-2 text-sm"><option value="">Semua isi unit</option><option value="filled">Berisi anggota</option><option value="empty">Unit kosong</option></select><button x-show="hasTableFilters('classes')" @click="resetTableFilters('classes')" type="button" class="whitespace-nowrap rounded border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-100"><i class="fa-solid fa-filter-circle-xmark mr-2"></i>Reset</button></div>
+            <div class="overflow-x-auto border"><table class="data-table w-full min-w-[620px] text-left text-sm"><thead><tr><th>No</th><th :aria-sort="sortAria('classes','name')"><button type="button" @click="toggleSort('classes','name')" class="sort-button">Unit<i class="fa-solid" :class="sortIcon('classes','name')"></i></button></th><th :aria-sort="sortAria('classes','guardian')"><button type="button" @click="toggleSort('classes','guardian')" class="sort-button">Pengelola Unit<i class="fa-solid" :class="sortIcon('classes','guardian')"></i></button></th><th :aria-sort="sortAria('classes','studentCount')"><button type="button" @click="toggleSort('classes','studentCount')" class="sort-button">Jumlah Anggota<i class="fa-solid" :class="sortIcon('classes','studentCount')"></i></button></th><th x-show="canManageUnits" x-cloak class="text-center">Aksi</th></tr></thead><tbody><template x-for="(k,index) in pagedClasses" :key="k.nama"><tr><td x-text="rowNumber('classes',index)"></td><td><span class="rounded bg-blue-50 px-2 py-1 font-bold text-blue-700" x-text="k.nama"></span></td><td x-text="k.namaWali || '-'"></td><td x-text="k.jumlahSiswa"></td><td x-show="canManageUnits" x-cloak><div class="flex justify-center gap-1"><button @click="editClass(k)" title="Edit unit" class="rounded bg-amber-50 px-2.5 py-1.5 text-amber-700"><i class="fa-solid fa-pen-to-square"></i></button><button @click="removeClass(k)" title="Hapus unit" class="rounded bg-red-50 px-2.5 py-1.5 text-red-700"><i class="fa-solid fa-trash"></i></button></div></td></tr></template><tr x-show="!filteredClasses.length"><td :colspan="canManageUnits ? 5 : 4" class="py-10 text-center text-slate-400">Data tidak ditemukan</td></tr></tbody></table></div><div class="mt-4 flex items-center justify-between text-sm"><span x-text="pageInfo('classes',filteredClasses.length)" class="text-slate-500"></span><div class="flex gap-1"><button @click="prevPage('classes')" class="rounded border px-3 py-1.5"><i class="fa-solid fa-chevron-left"></i></button><span class="rounded bg-[#3c8dbc] px-3 py-1.5 text-white" x-text="tables.classes.page"></span><button @click="nextPage('classes',filteredClasses.length)" class="rounded border px-3 py-1.5"><i class="fa-solid fa-chevron-right"></i></button></div></div>
+          </div>
+
+          <div x-show="!loading && tab === 'izin'" x-cloak>
+            <div class="mb-5 flex items-center justify-between"><div><h3 class="font-bold">Data Izin Anggota</h3><p class="text-xs text-slate-400">Izin pada tanggal laporan aktif</p></div><button @click="openModal('permission')" class="rounded bg-[#3c8dbc] px-4 py-2 text-sm font-bold text-white"><i class="fa-solid fa-plus mr-2"></i>Tambah Izin</button></div>
+            <div class="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-[140px_minmax(240px,1fr)_180px_180px_150px_auto]"><label class="flex items-center gap-2 text-sm">Tampil<select x-model.number="tables.permissions.size" @change="tables.permissions.page=1" aria-label="Jumlah baris izin" class="rounded border px-2 py-2"><option>5</option><option>10</option><option>25</option></select></label><div class="relative"><i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400"></i><input x-model="tables.permissions.search" @input="tables.permissions.page=1" aria-label="Cari izin" placeholder="Cari anggota, unit, atau alasan..." class="w-full rounded border py-2 pl-9 pr-3 text-sm" /></div><select x-model="tables.permissions.classFilter" @change="tables.permissions.page=1" aria-label="Filter unit izin" class="rounded border px-3 py-2 text-sm"><option value="">Semua unit</option><template x-for="k in data.kelas"><option :value="k.nama" x-text="k.nama"></option></template></select><select x-model="tables.permissions.evidenceFilter" @change="tables.permissions.page=1" aria-label="Filter bukti izin" class="rounded border px-3 py-2 text-sm"><option value="">Semua bukti</option><option value="available">Ada bukti</option><option value="missing">Tanpa bukti</option></select><input type="date" x-model="reportDate" @change="loadReport()" aria-label="Tanggal izin" class="rounded border px-3 py-2 text-sm" /><button x-show="hasTableFilters('permissions')" @click="resetTableFilters('permissions')" type="button" class="whitespace-nowrap rounded border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-100"><i class="fa-solid fa-filter-circle-xmark mr-2"></i>Reset</button></div>
+            <div class="overflow-x-auto border"><table class="data-table w-full min-w-[720px] text-left text-sm"><thead><tr><th>No</th><th :aria-sort="sortAria('permissions','name')"><button type="button" @click="toggleSort('permissions','name')" class="sort-button">Anggota<i class="fa-solid" :class="sortIcon('permissions','name')"></i></button></th><th :aria-sort="sortAria('permissions','class')"><button type="button" @click="toggleSort('permissions','class')" class="sort-button">Unit<i class="fa-solid" :class="sortIcon('permissions','class')"></i></button></th><th :aria-sort="sortAria('permissions','date')"><button type="button" @click="toggleSort('permissions','date')" class="sort-button">Tanggal<i class="fa-solid" :class="sortIcon('permissions','date')"></i></button></th><th :aria-sort="sortAria('permissions','reason')"><button type="button" @click="toggleSort('permissions','reason')" class="sort-button">Alasan<i class="fa-solid" :class="sortIcon('permissions','reason')"></i></button></th><th :aria-sort="sortAria('permissions','evidence')"><button type="button" @click="toggleSort('permissions','evidence')" class="sort-button">Bukti<i class="fa-solid" :class="sortIcon('permissions','evidence')"></i></button></th><th class="text-center">Aksi</th></tr></thead><tbody><template x-for="(row,index) in pagedPermissions" :key="row.nomor"><tr><td x-text="rowNumber('permissions',index)"></td><td class="font-bold" x-text="row.nama"></td><td x-text="row.kelas"></td><td x-text="report.tanggal"></td><td x-text="row.izin"></td><td><a x-show="row.buktiIzin" :href="`/api/permissions/${report.tanggal}/${row.nomor}/evidence`" target="_blank" class="text-[#3c8dbc]"><i class="fa-solid fa-paperclip mr-1"></i>Lihat</a><span x-show="!row.buktiIzin">-</span></td><td class="text-center"><button @click="removePermission(row)" class="rounded bg-red-50 px-2.5 py-1.5 text-red-700"><i class="fa-solid fa-trash"></i></button></td></tr></template><tr x-show="!filteredPermissions.length"><td colspan="7" class="py-10 text-center text-slate-400">Belum ada data izin</td></tr></tbody></table></div><div class="mt-4 flex items-center justify-between text-sm"><span x-text="pageInfo('permissions',filteredPermissions.length)" class="text-slate-500"></span><div class="flex gap-1"><button @click="prevPage('permissions')" class="rounded border px-3 py-1.5"><i class="fa-solid fa-chevron-left"></i></button><span class="rounded bg-[#3c8dbc] px-3 py-1.5 text-white" x-text="tables.permissions.page"></span><button @click="nextPage('permissions',filteredPermissions.length)" class="rounded border px-3 py-1.5"><i class="fa-solid fa-chevron-right"></i></button></div></div>
+          </div>
+
+          <div x-show="!loading && tab === 'admin'" x-cloak>
+            <div class="mb-5 flex items-center justify-between"><div><h3 class="font-bold">Manajemen Pengguna</h3><p class="text-xs text-slate-600" x-text="canManageAllUsers ? 'Kelola akun Administrator dan Operator Bot seluruh unit.' : 'Kelola akun Operator Bot pada unit aktif saja.'"></p><p x-show="!canManageAllUsers" x-cloak class="mt-1 text-xs text-slate-600">Operator yang digunakan oleh beberapa unit hanya dapat diubah Administrator pusat.</p></div><button @click="openModal('admin')" class="rounded bg-[#3c8dbc] px-4 py-2 text-sm font-bold text-white"><i class="fa-solid fa-user-plus mr-2"></i>Tambah User</button></div>
+            <p x-show="data.selfAccountClosureError" role="status" class="mb-4 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"><strong>Akun saya:</strong> <span x-text="data.selfAccountClosureError"></span></p>
+            <div class="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-[140px_minmax(240px,1fr)_180px_180px_auto]"><label class="flex items-center gap-2 text-sm">Tampil<select x-model.number="tables.admins.size" @change="tables.admins.page=1" aria-label="Jumlah baris user" class="rounded border px-2 py-2"><option>5</option><option>10</option><option>25</option></select></label><div class="relative"><i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400"></i><input x-model="tables.admins.search" @input="tables.admins.page=1" aria-label="Cari user" placeholder="Cari nama, nomor, unit, atau username..." class="w-full rounded border py-2 pl-9 pr-3 text-sm" /></div><select x-model="tables.admins.accountFilter" @change="tables.admins.page=1" aria-label="Filter akun user" class="rounded border px-3 py-2 text-sm"><option value="">Semua akun</option><option value="available">Username tersedia</option><option value="missing">Username belum diatur</option></select><select x-show="canManageAllUsers" x-model="tables.admins.roleFilter" @change="tables.admins.page=1" aria-label="Filter role user" class="rounded border px-3 py-2 text-sm"><option value="">Semua role</option><option value="admin">Admin</option><option value="wali_kelas">Pengelola Unit</option></select><button x-show="hasTableFilters('admins')" @click="resetTableFilters('admins')" type="button" class="whitespace-nowrap rounded border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-100"><i class="fa-solid fa-filter-circle-xmark mr-2"></i>Reset</button></div>
+            <div class="overflow-x-auto border"><table class="data-table w-full min-w-[820px] text-left text-sm"><thead><tr><th>No</th><th :aria-sort="sortAria('admins','name')"><button type="button" @click="toggleSort('admins','name')" class="sort-button">Nama<i class="fa-solid" :class="sortIcon('admins','name')"></i></button></th><th :aria-sort="sortAria('admins','phone')"><button type="button" @click="toggleSort('admins','phone')" class="sort-button">Nomor WhatsApp<i class="fa-solid" :class="sortIcon('admins','phone')"></i></button></th><th :aria-sort="sortAria('admins','username')"><button type="button" @click="toggleSort('admins','username')" class="sort-button">Username<i class="fa-solid" :class="sortIcon('admins','username')"></i></button></th><th :aria-sort="sortAria('admins','role')"><button type="button" @click="toggleSort('admins','role')" class="sort-button">Role<i class="fa-solid" :class="sortIcon('admins','role')"></i></button></th><th>Unit / Notifikasi</th><th :aria-sort="sortAria('admins','status')"><button type="button" @click="toggleSort('admins','status')" class="sort-button">Status<i class="fa-solid" :class="sortIcon('admins','status')"></i></button></th><th class="text-center">Aksi</th></tr></thead><tbody><template x-for="(admin,index) in pagedAdmins" :key="admin.nomor"><tr><td x-text="rowNumber('admins',index)"></td><td class="font-bold" x-text="admin.nama"></td><td x-text="admin.nomor"></td><td x-text="admin.username || 'Belum diatur'"></td><td><span class="rounded px-2 py-1 text-xs" :class="admin.role==='admin'?'bg-blue-50 text-blue-700':'bg-emerald-50 text-emerald-700'" x-text="roleLabel(admin.role)"></span></td><td x-text="admin.role==='admin' ? notificationLabel(admin) : (admin.className || '-')"></td><td><span class="rounded px-2 py-1 text-xs" :class="admin.active===false?'bg-red-50 text-red-700':admin.isSelf?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-600'" x-text="admin.active===false ? 'Nonaktif' : (admin.isSelf ? 'Akun saya' : 'Aktif')"></span></td><td><div class="flex justify-center gap-1"><button type="button" x-show="admin.active!==false" @click="admin.isSelf ? openMyAccount() : editAdmin(admin)" :aria-label="admin.isSelf ? 'Atur akun saya' : 'Edit pengguna'" :title="admin.isSelf ? 'Atur akun saya' : 'Edit pengguna'" class="rounded bg-amber-50 px-2.5 py-1.5 text-amber-700"><i class="fa-solid fa-pen-to-square"></i></button><button type="button" x-show="admin.isSelf" @click="openSelfLifecycle('deactivate')" :disabled="Boolean(data.selfAccountClosureError)" :title="data.selfAccountClosureError || 'Nonaktifkan akun saya'" aria-label="Nonaktifkan akun saya" class="rounded bg-amber-50 px-2.5 py-1.5 text-amber-700 disabled:opacity-40"><i class="fa-solid fa-power-off" aria-hidden="true"></i></button><button type="button" x-show="admin.isSelf" @click="openSelfLifecycle('delete')" :disabled="Boolean(data.selfAccountClosureError)" :title="data.selfAccountClosureError || 'Hapus akun saya'" aria-label="Hapus akun saya" class="rounded bg-red-50 px-2.5 py-1.5 text-red-700 disabled:opacity-40"><i class="fa-solid fa-trash" aria-hidden="true"></i></button><button type="button" x-show="!admin.isSelf && admin.active===false && canManageAllUsers" @click="openReactivateAdmin(admin)" title="Aktifkan akun Administrator" aria-label="Aktifkan akun Administrator" class="rounded bg-emerald-50 px-2.5 py-1.5 text-emerald-700"><i class="fa-solid fa-user-check" aria-hidden="true"></i></button><button type="button" x-show="!admin.isSelf && admin.nomor!==user?.nomor" @click="removeAdmin(admin.nomor)" title="Hapus pengguna" class="rounded bg-red-50 px-2.5 py-1.5 text-red-700" aria-label="Hapus pengguna"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></div></td></tr></template><tr x-show="!filteredAdmins.length"><td colspan="8" class="py-10 text-center text-slate-400">Data tidak ditemukan</td></tr></tbody></table></div><div class="mt-4 flex items-center justify-between text-sm"><span x-text="pageInfo('admins',filteredAdmins.length)" class="text-slate-500"></span><div class="flex gap-1"><button @click="prevPage('admins')" class="rounded border px-3 py-1.5" aria-label="Halaman pengguna sebelumnya"><i class="fa-solid fa-chevron-left"></i></button><span class="rounded bg-[#3c8dbc] px-3 py-1.5 text-white" x-text="tables.admins.page"></span><button @click="nextPage('admins',filteredAdmins.length)" class="rounded border px-3 py-1.5" aria-label="Halaman pengguna berikutnya"><i class="fa-solid fa-chevron-right"></i></button></div></div>
+          </div>
+
+
+          <div x-show="!loading && tab === 'whatsapp'" x-cloak>
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h3 class="font-bold">Koneksi Bot WhatsApp</h3><p class="text-xs text-slate-400" x-text="user?.role === 'admin' ? 'Kelola seluruh bot anggota melalui nomor pengelola unit' : 'Kelola bot anggota milik Anda'"></p></div><button @click="refreshWhatsapp()" class="rounded bg-slate-100 px-3 py-2 text-sm text-slate-600 hover:bg-slate-200"><i class="fa-solid fa-rotate mr-2"></i>Refresh</button></div>
+            <div x-show="!visibleWhatsappBots.length" class="rounded border border-dashed border-slate-300 py-12 text-center text-slate-400"><i class="fa-brands fa-whatsapp mb-3 block text-4xl"></i><span x-text="user?.role === 'admin' ? 'Belum ada bot anggota yang terdaftar.' : 'Bot anggota belum terhubung dengan akun pengelola unit ini.'"></span></div>
+            <div class="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+              <template x-for="bot in visibleWhatsappBots" :key="bot.key">
+                <article class="overflow-hidden rounded-lg border bg-white" :class="bot.ready ? 'border-emerald-300' : 'border-amber-300'">
+                  <div class="flex items-start justify-between gap-3 border-b bg-slate-50 p-4"><div class="min-w-0"><h4 class="truncate font-bold text-slate-700" x-text="bot.label"></h4><p class="mt-1 text-xs text-slate-400" x-text="bot.classes?.length ? 'Unit: ' + bot.classes.join(', ') : 'Bot anggota'"></p></div><span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-bold" :class="bot.ready ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'" x-text="whatsappStatus(bot.state)"></span></div>
+                  <div class="space-y-3 p-4 text-sm">
+                    <p>Nomor pengelola unit: <strong x-text="bot.expectedNumber || '-'"></strong></p>
+                    <p x-show="bot.connectedNumber">Terhubung sebagai: <strong x-text="bot.connectedNumber"></strong></p>
+                    <p x-show="bot.lastCommandAt" class="text-xs text-slate-500">Command terakhir diterima: <time x-text="bot.lastCommandAt ? new Date(bot.lastCommandAt).toLocaleString('id-ID') : '-'"></time></p>
+                    <p x-show="bot.error" class="rounded bg-red-50 p-3 text-red-700" x-text="bot.error"></p>
+                    <template x-if="bot.hasQr"><div class="rounded border bg-white p-3 text-center"><img :src="whatsappQrUrl(bot)" :alt="'QR WhatsApp ' + bot.label" class="mx-auto h-auto w-full max-w-[320px]" /><p class="mt-2 text-xs text-slate-500">Buka WhatsApp &gt; Perangkat tertaut &gt; Tautkan perangkat.</p></div></template>
+                    <div x-show="!bot.ready && !bot.hasQr && !bot.error" class="rounded bg-amber-50 p-3 text-center text-amber-700"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Menyiapkan koneksi...</div>
+                    <button type="button" x-show="!['starting','connecting'].includes(bot.state)" @click="resetWhatsapp(bot)" :disabled="whatsappResetKey === bot.key" class="min-h-11 w-full rounded border border-red-300 bg-white px-3 py-2.5 font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-wait disabled:opacity-60" :aria-label="'Hapus sesi dan buat QR baru untuk ' + bot.label"><span x-text="whatsappResetKey === bot.key ? 'Menghapus sesi...' : 'Hapus sesi dan buat QR baru'"></span></button>
+                    <p class="text-xs leading-5 text-slate-500">Menghapus sesi akan memutus bot yang terhubung. Pindai QR baru untuk mengaktifkannya kembali.</p>
+                  </div>
+                </article>
+              </template>
+            </div>
+          </div>
+
+          <div x-show="!loading && tab === 'brand'" x-cloak class="min-w-0">
+            <div class="mb-5"><h3 class="font-bold">Pengaturan Brand</h3><p class="text-xs text-slate-400">Atur nama aplikasi dan logo yang tampil pada dashboard</p></div>
+            <form @submit.prevent="saveBrand" class="grid min-w-0 gap-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-6">
+              <div class="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-4 text-center sm:p-5">
+                <p class="mb-4 text-xs font-bold uppercase tracking-widest text-slate-400">Pratinjau logo</p>
+                <div class="mx-auto grid h-24 w-24 overflow-hidden place-items-center rounded-lg border border-slate-200 bg-white text-2xl font-black text-[#3c8dbc] shadow-sm sm:h-32 sm:w-32 sm:text-3xl">
+                  <template x-if="brandLogoPreview || brand.hasLogo"><img :src="brandLogoPreview || brand.logoUrl" :alt="'Logo ' + (brandForm.name || brand.name)" class="h-full w-full object-contain p-3" /></template>
+                  <template x-if="!brandLogoPreview && !brand.hasLogo"><span x-text="brandInitials"></span></template>
+                </div>
+                <strong class="mt-4 block truncate text-slate-700" x-text="brandForm.name || brand.name"></strong>
+              </div>
+              <div class="min-w-0 space-y-5">
+                <label class="block min-w-0 text-sm font-bold text-slate-700">Nama Aplikasi<input x-model="brandForm.name" required minlength="2" maxlength="60" placeholder="Contoh: Ruang Hadir" class="mt-2 block w-full min-w-0 rounded border border-slate-300 px-3 py-3 sm:px-4" /><small class="mt-1 block font-normal text-slate-500">Nama ini tampil pada halaman login, sidebar, judul browser, dan pesan bantuan WhatsApp.</small></label>
+                <div class="min-w-0"><p class="text-sm font-bold text-slate-700">Logo Aplikasi</p><label class="mt-2 flex min-w-0 cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-5 text-center text-sm text-slate-600 hover:bg-slate-100 sm:flex-row sm:px-4 sm:py-6"><i class="fa-solid fa-cloud-arrow-up shrink-0 text-lg text-[#3c8dbc]"></i><span class="block max-w-full truncate" x-text="brandLogoFile?.name || 'Pilih logo PNG atau JPG'"></span><input type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" class="hidden" @change="selectBrandLogo($event)" /></label><small class="mt-1 block text-slate-500">Ukuran maksimal 2 MB. Gunakan gambar persegi agar hasil terbaik.</small></div>
+                <div class="grid grid-cols-1 gap-2 border-t border-slate-200 pt-4 sm:flex sm:justify-end"><button x-show="brand.hasLogo" type="button" @click="removeBrandLogo" class="w-full rounded border border-red-200 px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50 sm:w-auto sm:py-2"><i class="fa-solid fa-trash mr-2"></i>Hapus Logo</button><button type="submit" :disabled="brandSaving" class="w-full rounded bg-[#3c8dbc] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50 sm:w-auto sm:py-2"><i class="fa-solid fa-floppy-disk mr-2"></i><span x-text="brandSaving ? 'Menyimpan...' : 'Simpan Brand'"></span></button></div>
+              </div>
+            </form>
+          </div>
+
+          <div x-show="!loading && tab === 'pengaturan'" x-cloak>
+            <div id="scheduleSettings" class="space-y-5">
+              <div><h3 class="font-bold">Pengaturan Jadwal</h3><p class="mt-1 text-sm text-slate-600">Atur jam masuk, pulang, dan rentang absensi untuk setiap unit.</p></div>
+              <div x-show="dashboardError" role="alert" class="rounded border border-red-700 bg-red-50 p-4 text-sm text-red-800"><p x-text="dashboardError"></p><button type="button" @click="refresh().catch(e=>notify(e.message,'error'))" class="mt-3 rounded border border-red-700 px-3 py-2 font-bold hover:bg-red-100">Muat ulang jadwal</button></div>
+              <label class="block max-w-xl text-sm font-bold">Unit
+                <select x-model="timeUnit" @change="timeError=''" :disabled="timeSaving || Boolean(dashboardError) || (user?.role!=='admin' && !data.kelas.length)" class="mt-1 block w-full rounded border border-slate-500 bg-white px-3 py-2.5 font-normal">
+                  <template x-if="user?.role==='admin' && data.adminUnitScope?.globalMode"><option value="">Jadwal organisasi (acuan awal)</option></template>
+                  <template x-if="user?.role!=='admin' && !data.kelas.length"><option value="">Belum ada unit</option></template>
+                  <template x-for="k in data.kelas" :key="k.nama"><option :value="k.nama" x-text="k.nama"></option></template>
+                </select>
+              </label>
+              <div x-show="!data.kelas.length" class="rounded border border-slate-500 bg-slate-50 p-4 text-sm text-slate-700"><p x-text="user?.role==='admin' ? 'Belum ada unit. Tambahkan unit untuk mengatur jadwalnya sendiri.' : 'Belum ada unit yang ditugaskan kepada Anda. Hubungi administrator.'"></p><button x-show="user?.role==='admin'" type="button" @click="changeTab('kelas')" class="mt-3 rounded border border-slate-500 px-3 py-2 font-bold hover:bg-slate-200">Kelola unit</button></div>
+              <div x-show="canEditTime" class="space-y-4">
+                <div class="flex flex-wrap items-start justify-between gap-4">
+                  <div class="min-w-0 flex-1"><h4 class="break-words font-bold" x-text="timeUnit || 'Jadwal organisasi'"></h4><p class="mt-1 text-sm text-slate-600" x-text="timeUnit ? (selectedTimeUnit?.jadwal ? 'Unit ini memakai jadwal khusus.' : 'Unit ini mengikuti jadwal organisasi.') : 'Berlaku untuk unit yang belum memiliki jadwal khusus.'"></p></div>
+                  <div class="schedule-actions flex flex-wrap gap-2"><button x-ref="scheduleEditButton" type="button" @click="openModal('time')" :disabled="timeSaving || Boolean(dashboardError)" class="rounded bg-[#3c8dbc] px-4 py-2 text-sm font-bold text-white hover:bg-[#337da8]">Ubah jadwal</button><button x-show="selectedTimeUnit?.jadwal" type="button" @click="resetTime()" :disabled="timeSaving || Boolean(dashboardError)" class="rounded border border-slate-500 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100">Ikuti jadwal organisasi</button></div>
+                </div>
+                <p x-show="timeSaving && !modal" role="status" class="text-sm text-slate-600">Menyimpan jadwal...</p>
+                <p x-show="timeError && !modal" role="alert" class="text-sm text-red-800" x-text="timeError"></p>
+                <dl class="schedule-summary rounded border border-slate-300 text-sm">
+                  <div class="schedule-row"><dt>Jam masuk resmi</dt><dd class="font-bold" x-text="timeSummary.masuk"></dd><dd class="schedule-help">Acuan status tepat waktu atau terlambat</dd></div>
+                  <div class="schedule-row"><dt>Rentang absen masuk</dt><dd class="font-bold" x-text="`${timeSummary.mulaiMasuk} - ${timeSummary.selesaiMasuk}`"></dd><dd class="schedule-help">Absen masuk hanya diterima pada rentang ini</dd></div>
+                  <div class="schedule-row"><dt>Toleransi masuk</dt><dd class="font-bold" x-text="`${timeSummary.toleransi} menit`"></dd><dd class="schedule-help">Tambahan waktu sebelum anggota dinyatakan terlambat</dd></div>
+                  <div class="schedule-row"><dt>Jam pulang resmi</dt><dd class="font-bold" x-text="timeSummary.pulang"></dd><dd class="schedule-help">Acuan status pulang cepat atau sesuai waktu</dd></div>
+                  <div class="schedule-row"><dt>Rentang absen pulang</dt><dd class="font-bold" x-text="`${timeSummary.mulaiPulang} - ${timeSummary.selesaiPulang}`"></dd><dd class="schedule-help">Absen pulang hanya diterima pada rentang ini</dd></div>
+                </dl>
+              </div>
+              <div x-show="user?.role === 'admin'" x-cloak class="space-y-1 text-sm text-slate-600">
+                <p class="font-semibold text-slate-700">Cara mengubah lokasi absensi</p>
+                <p x-show="!data.adminUnitScope?.activeUnit">Pilih satu unit melalui menu <strong>Unit aktif</strong> di navbar.</p>
+                <p x-show="data.adminUnitScope?.activeUnit">Unit yang akan diatur: <strong x-text="data.adminUnitScope?.activeUnit"></strong>.</p>
+                <p>Buka chat WhatsApp bot milik unit tersebut, kirim <strong>!lokasi</strong>, lalu pilih <strong>Kirim lokasi Anda saat ini</strong> ketika bot memintanya.</p>
+              </div>
+              <p x-show="user?.role !== 'admin'" x-cloak class="text-sm text-slate-600">Titik lokasi absensi diatur oleh Administrator. Hubungi Administrator jika lokasinya perlu diubah.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main></div>
+    </div>
+
+    <div x-show="modal" x-cloak role="dialog" aria-modal="true" :aria-label="modalTitle" x-effect="if(modal==='time')$nextTick(()=>$refs.timeStart.focus());if(modal==='patrol-point')$nextTick(()=>$refs.patrolName.focus());if(modal==='patrol-detail')$nextTick(()=>$refs.patrolDetailClose.focus());if(modal==='patrol-delete')$nextTick(()=>$refs.patrolDeleteCancel.focus());if(modal==='self-lifecycle')$nextTick(()=>$refs.accountActionPassword.focus());if(modal==='admin-reactivate')$nextTick(()=>$refs.accountReactivateCancel.focus())" @keydown.tab="trapModalFocus($event)" @keydown.escape.window="closeModal()" class="dashboard-modal fixed inset-0 z-50 grid items-start place-items-center overflow-y-auto bg-slate-950/55 p-4">
+      <div @click.outside="closeModal()" x-transition class="my-8 w-full max-w-lg overflow-hidden rounded-lg bg-white shadow-2xl">
+        <div class="flex items-center justify-between border-b bg-slate-50 px-5 py-4"><div><h3 class="font-bold text-slate-800" x-text="modalTitle"></h3><p x-show="!['patrol-detail','patrol-delete','self-lifecycle','admin-reactivate'].includes(modal)" class="text-xs text-slate-500">Lengkapi data berikut dengan benar</p></div><button type="button" @click="closeModal()" :disabled="(modal==='patrol-point' && patrolSaving)||(modal==='patrol-delete' && patrolDeleting)||(['self-lifecycle','admin-reactivate'].includes(modal) && accountActionSaving)" aria-label="Tutup dialog" title="Tutup" class="dialog-close rounded text-slate-500 hover:bg-slate-200"><i class="fa-solid fa-xmark"></i></button></div>
+        <form x-show="modal==='patrol-point'" @submit.prevent="savePatrolPoint()" class="space-y-4 p-5">
+          <p x-show="patrolModalError" role="alert" class="rounded border border-red-700 bg-red-50 p-3 text-sm text-red-800" x-text="patrolModalError"></p>
+          <fieldset :disabled="patrolSaving" class="space-y-4">
+            <div class="grid gap-4 sm:grid-cols-2">
+              <label class="block min-w-0 text-sm font-bold sm:col-span-2">Nama titik<input x-ref="patrolName" type="text" maxlength="100" required x-model="patrolForm.name" placeholder="Contoh: Gerbang Utara" class="mt-1 block min-h-11 w-full rounded border border-slate-400 bg-white px-3" /></label>
+              <label class="block min-w-0 text-sm font-bold sm:col-span-2">Unit<select x-model="patrolForm.unitName" :disabled="Boolean(patrolForm.id)" required class="mt-1 block min-h-11 w-full rounded border border-slate-400 bg-white px-3"><option value="">Pilih unit</option><template x-for="unit in data.kelas" :key="unit.nama"><option :value="unit.nama" x-text="unit.nama"></option></template></select></label>
+              <label class="block min-w-0 text-sm font-bold">Latitude<input type="number" min="-90" max="90" step="any" required x-model="patrolForm.latitude" class="mt-1 block min-h-11 w-full rounded border border-slate-400 bg-white px-3" /></label>
+              <label class="block min-w-0 text-sm font-bold">Longitude<input type="number" min="-180" max="180" step="any" required x-model="patrolForm.longitude" class="mt-1 block min-h-11 w-full rounded border border-slate-400 bg-white px-3" /></label>
+            </div>
+            <div class="flex flex-wrap items-center gap-2"><button type="button" @click="capturePointLocation()" :disabled="patrolLocating" class="min-h-11 rounded border border-slate-400 px-3 text-sm font-bold text-[#225b7c] disabled:opacity-50" x-text="patrolLocating?'Membaca GPS?':'Gunakan GPS perangkat'"></button><span x-show="patrolLocationHint" class="text-sm text-slate-600" role="status" x-text="patrolLocationHint"></span></div>
+            <div class="grid items-end gap-4 sm:grid-cols-2">
+              <label class="block min-w-0 text-sm font-bold">Radius (meter)<input type="number" min="0.01" step="any" required x-model="patrolForm.radius" class="mt-1 block min-h-11 w-full rounded border border-slate-400 bg-white px-3" /></label>
+              <label class="flex min-h-11 items-center gap-3 text-sm font-bold"><input type="checkbox" x-model="patrolForm.active" class="h-5 w-5" />Titik aktif</label>
+            </div>
+            <p class="text-sm text-slate-600">Radius awal 1 meter. Sesuaikan dengan akurasi GPS di lokasi.</p>
+          </fieldset>
+          <div class="flex justify-end gap-2 border-t pt-4"><button type="button" @click="closeModal()" :disabled="patrolSaving" class="min-h-11 rounded border border-slate-400 px-4 py-2 text-sm">Batal</button><button type="submit" :disabled="patrolSaving || patrolLocating" class="min-h-11 rounded bg-[#225b7c] px-4 py-2 text-sm font-bold text-white disabled:opacity-50" x-text="patrolSaving?'Menyimpan?':'Simpan titik'"></button></div>
+        </form>
+        <section x-show="modal==='patrol-detail'" class="space-y-4 p-5">
+          <dl class="grid grid-cols-2 gap-4 text-sm">
+            <div class="col-span-2 min-w-0"><dt class="text-slate-600">Titik patroli</dt><dd class="mt-1 break-words font-bold text-slate-800" x-text="patrolSelectedPoint?.name"></dd></div>
+            <div class="col-span-2 min-w-0"><dt class="text-slate-600">Unit</dt><dd class="mt-1 break-words font-bold text-slate-800" x-text="patrolSelectedPoint?.unitName"></dd></div>
+            <div class="min-w-0"><dt class="text-slate-600">Latitude</dt><dd class="mt-1 break-all font-bold text-slate-800" x-text="patrolSelectedPoint?.latitude"></dd></div>
+            <div class="min-w-0"><dt class="text-slate-600">Longitude</dt><dd class="mt-1 break-all font-bold text-slate-800" x-text="patrolSelectedPoint?.longitude"></dd></div>
+            <div><dt class="text-slate-600">Radius</dt><dd class="mt-1 font-bold text-slate-800" x-text="patrolSelectedPoint?patrolSelectedPoint.radius+' m':''"></dd></div>
+            <div><dt class="text-slate-600">Status</dt><dd class="mt-1 font-bold text-slate-800" x-text="patrolSelectedPoint?.active?'Aktif':'Nonaktif'"></dd></div>
+          </dl>
+          <template x-if="modal==='patrol-detail' && patrolSelectedPoint">
+            <div class="flex flex-col items-center gap-3 rounded border border-slate-200 p-4">
+              <img :src="patrolQrUrl(patrolSelectedPoint)" :alt="'QR titik '+patrolSelectedPoint.name" width="176" height="176" class="h-auto max-w-full" />
+              <div class="flex flex-wrap justify-center gap-2"><button type="button" @click="printPatrolQr(patrolSelectedPoint)" class="inline-flex min-h-11 items-center gap-2 rounded border border-slate-400 px-3 text-sm font-bold text-[#225b7c]"><i class="fa-solid fa-print" aria-hidden="true"></i>Cetak QR</button><a :href="patrolQrUrl(patrolSelectedPoint)" :download="patrolSelectedPoint.name+'.svg'" title="Unduh QR" aria-label="Unduh QR" class="inline-grid h-11 w-11 place-items-center rounded bg-blue-50 text-blue-700"><i class="fa-solid fa-download" aria-hidden="true"></i></a></div>
+            </div>
+          </template>
+          <div class="flex justify-end border-t pt-4"><button x-ref="patrolDetailClose" type="button" @click="closeModal()" class="min-h-11 rounded bg-[#225b7c] px-4 text-sm font-bold text-white">Tutup</button></div>
+        </section>
+        <form x-show="modal==='patrol-delete'" @submit.prevent="deletePatrolPoint()" class="space-y-4 p-5">
+          <p class="break-words text-sm text-slate-700">Hapus titik <strong x-text="patrolSelectedPoint?.name"></strong> pada unit <strong x-text="patrolSelectedPoint?.unitName"></strong>?</p>
+          <p class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">QR titik ini tidak dapat digunakan lagi. Riwayat kunjungan sebelumnya tetap tersimpan.</p>
+          <p x-show="patrolModalError" role="alert" class="rounded border border-red-700 bg-red-50 p-3 text-sm text-red-800" x-text="patrolModalError"></p>
+          <div class="flex justify-end gap-2 border-t pt-4"><button x-ref="patrolDeleteCancel" type="button" @click="closeModal()" :disabled="patrolDeleting" class="min-h-11 rounded border border-slate-400 px-4 text-sm font-bold">Batal</button><button type="submit" :disabled="patrolDeleting" class="min-h-11 rounded bg-red-700 px-4 text-sm font-bold text-white disabled:opacity-50" x-text="patrolDeleting?'Menghapus?':'Hapus titik'"></button></div>
+        </form>
+        <form x-show="modal==='student'" @submit.prevent="saveStudent" class="space-y-4 p-5"><label class="block text-sm font-bold">Nomor WhatsApp<input x-model="student.nomor" required placeholder="628..." class="mt-1 w-full rounded border px-3 py-2.5" /></label><label class="block text-sm font-bold">Nama Lengkap<input x-model="student.nama" required class="mt-1 w-full rounded border px-3 py-2.5" /></label><label class="block text-sm font-bold">Unit<select x-model="student.kelas" class="mt-1 w-full rounded border px-3 py-2.5"><option value="">Belum ditentukan</option><template x-for="k in data.kelas"><option :value="k.nama" x-text="k.nama"></option></template></select></label><label class="block text-sm font-bold">WhatsApp Kontak Darurat (opsional)<input x-model="student.orangTua" placeholder="628..." class="mt-1 w-full rounded border px-3 py-2.5" /></label><div class="flex justify-end gap-2 border-t pt-4"><button type="button" @click="closeModal()" class="rounded border px-4 py-2 text-sm">Batal</button><button class="rounded bg-[#3c8dbc] px-4 py-2 text-sm font-bold text-white"><i class="fa-solid fa-floppy-disk mr-2"></i>Simpan</button></div></form>
+        <form x-show="modal==='class'" @submit.prevent="saveClass" class="space-y-4 p-5"><p class="rounded bg-blue-50 p-3 text-sm text-blue-700"><i class="fa-solid fa-circle-info mr-2"></i>Pengelola unit dapat ditetapkan dari Manajemen Pengguna.</p><label class="block text-sm font-bold">Nama Unit<input x-model="classForm.nama" required placeholder="Contoh: Divisi Operasional" class="mt-1 w-full rounded border px-3 py-2.5" /></label><div class="flex justify-end gap-2 border-t pt-4"><button type="button" @click="closeModal()" class="rounded border px-4 py-2 text-sm">Batal</button><button class="rounded bg-[#3c8dbc] px-4 py-2 text-sm font-bold text-white"><i class="fa-solid fa-floppy-disk mr-2"></i>Simpan</button></div></form>
+        <form x-show="modal==='permission'" @submit.prevent="savePermission" class="space-y-4 p-5"><label class="block text-sm font-bold">Anggota<select x-model="permission.nomor" required class="mt-1 w-full rounded border px-3 py-2.5"><option value="">Pilih anggota</option><template x-for="s in data.siswa"><option :value="s.nomor" x-text="s.nama + (s.kelas ? ' - '+s.kelas : '')"></option></template></select></label><label class="block text-sm font-bold">Tanggal<input type="date" x-model="permission.tanggal" required class="mt-1 w-full rounded border px-3 py-2.5" /></label><label class="block text-sm font-bold">Alasan<textarea x-model="permission.alasan" required rows="3" class="mt-1 w-full rounded border px-3 py-2.5"></textarea></label><div class="flex justify-end gap-2 border-t pt-4"><button type="button" @click="closeModal()" class="rounded border px-4 py-2 text-sm">Batal</button><button class="rounded bg-[#3c8dbc] px-4 py-2 text-sm font-bold text-white"><i class="fa-solid fa-floppy-disk mr-2"></i>Simpan</button></div></form>
+        <form x-show="modal==='admin'" @submit.prevent="saveAdmin" class="space-y-4 p-5"><label class="block text-sm font-bold">Role<select x-model="adminForm.role" :disabled="editing || !canManageAllUsers" required class="mt-1 w-full rounded border px-3 py-2.5 disabled:bg-slate-100"><template x-if="canManageAllUsers"><option value="admin">Administrator</option></template><option value="wali_kelas">Operator Bot (Pengelola Unit)</option></select></label><label class="block text-sm font-bold" x-show="adminForm.role==='wali_kelas'">Unit yang Dikelola<select x-model="adminForm.className" :disabled="!canManageAllUsers" :required="adminForm.role==='wali_kelas'" class="mt-1 w-full rounded border px-3 py-2.5 disabled:bg-slate-100"><option value="">Pilih unit</option><template x-for="k in data.kelas"><option :value="k.nama" :disabled="Boolean(k.waliKelas && k.nama!==adminForm.className)" x-text="k.nama + (k.namaWali ? ' · '+k.namaWali : '')"></option></template></select></label><p class="rounded bg-blue-50 p-3 text-sm text-blue-700" x-text="adminForm.role==='admin' ? 'Administrator dapat mengelola data sesuai cakupan unit yang diberikan.' : 'Operator Bot mengelola bot dan anggota unit yang ditugaskan.'"></p><fieldset x-show="adminForm.role==='admin'" class="rounded border border-slate-300 p-4"><legend class="px-1 text-sm font-bold">Akses unit Administrator</legend><p class="mb-3 text-sm font-normal text-slate-600">Batasi data, lokasi, jadwal, laporan, dan bot yang boleh dikelola Administrator.</p><label class="block text-sm font-bold">Hak akses<select x-model="adminForm.accessMode" @change="syncAdminNotificationScope()" class="mt-1 min-h-11 w-full rounded border px-3 py-2.5"><option value="all">Seluruh unit</option><option value="selected">Unit tertentu</option></select></label><div x-show="adminForm.accessMode==='selected'" class="mt-3"><label class="block text-sm font-bold">Pilih satu unit<select :value="adminForm.accessUnits[0] || ''" @change="adminForm.accessUnits=$event.target.value?[$event.target.value]:[];syncAdminNotificationScope()" :required="adminForm.role==='admin' && adminForm.accessMode==='selected'" class="mt-1 min-h-11 w-full rounded border border-slate-400 bg-white px-3 py-2.5"><option value="">Pilih unit</option><template x-for="unit in data.kelas" :key="unit.nama"><option :value="unit.nama" x-text="unit.nama"></option></template></select></label><p class="mt-2 text-xs text-slate-600">Administrator ini hanya dapat mengelola satu unit yang dipilih.</p></div></fieldset><fieldset x-show="adminForm.role==='admin'" class="rounded border p-4"><legend class="px-1 text-sm font-bold">Notifikasi Patroli</legend>
+          <div x-show="adminForm.accessMode==='selected'">
+            <p class="mb-3 text-sm text-slate-600">Notifikasi hanya untuk unit <strong x-text="adminForm.accessUnits[0] || 'yang ditetapkan'"></strong>.</p>
+            <label class="block text-sm font-bold">Penerimaan notifikasi<select x-model="adminForm.notificationMode" class="mt-1 min-h-11 w-full rounded border border-slate-400 px-3 py-2.5"><option value="selected">Menerima notifikasi</option><option value="none" :disabled="!canDisableAdminNotifications">Tidak menerima notifikasi</option></select></label>
+          </div>
+          <div x-show="adminForm.accessMode!=='selected'">
+            <p class="mb-3 text-sm text-slate-600">Tentukan cakupan notifikasi Administrator global.</p>
+            <label class="block text-sm font-bold">Cakupan notifikasi<select x-model="adminForm.notificationMode" class="mt-1 min-h-11 w-full rounded border border-slate-400 px-3 py-2.5"><option value="all">Semua Unit</option><option value="selected">Unit tertentu</option><option value="none" :disabled="!canDisableAdminNotifications">Tidak menerima notifikasi</option></select></label>
+            <div x-show="adminForm.notificationMode==='selected'" class="mt-3"><label class="block text-sm font-bold">Pilih satu unit notifikasi<select :value="adminForm.notificationUnits[0] || ''" @change="adminForm.notificationUnits=$event.target.value?[$event.target.value]:[]" :required="adminForm.role==='admin' && adminForm.accessMode!=='selected' && adminForm.notificationMode==='selected'" class="mt-1 min-h-11 w-full rounded border border-slate-400 bg-white px-3 py-2.5"><option value="">Pilih unit</option><template x-for="unit in data.kelas" :key="unit.nama"><option :value="unit.nama" x-text="unit.nama"></option></template></select></label></div>
+          </div>
+          <p x-show="!canDisableAdminNotifications" class="mt-2 text-xs text-slate-600">Notifikasi tidak dapat dimatikan jika Administrator ini adalah satu-satunya penerima yang diperlukan.</p>
+        </fieldset><label class="block text-sm font-bold">Nama Lengkap<input x-model="adminForm.nama" required minlength="3" class="mt-1 w-full rounded border px-3 py-2.5" /></label><label class="block text-sm font-bold">Nomor WhatsApp<input x-model="adminForm.nomor" :disabled="editing" required placeholder="628..." class="mt-1 w-full rounded border px-3 py-2.5 disabled:bg-slate-100" /></label><label class="block text-sm font-bold">Username<input x-model="adminForm.username" required minlength="3" maxlength="32" autocomplete="off" placeholder="Contoh: admin.organisasi" class="mt-1 w-full rounded border px-3 py-2.5" /></label><label class="block text-sm font-bold">Password<div class="relative mt-1"><input x-model="adminForm.password" :type="showAdminPassword ? 'text' : 'password'" :required="!editing || !adminForm.username" minlength="10" maxlength="128" autocomplete="new-password" :placeholder="editing ? 'Kosongkan jika tidak diubah' : 'Minimal 10 karakter'" class="w-full rounded border py-2.5 pl-3 pr-12" /><button type="button" @click="showAdminPassword=!showAdminPassword" :title="showAdminPassword ? 'Sembunyikan password' : 'Tampilkan password'" :aria-label="showAdminPassword ? 'Sembunyikan password' : 'Tampilkan password'" class="absolute inset-y-0 right-0 grid w-11 place-items-center text-slate-500"><i class="fa-solid" :class="showAdminPassword ? 'fa-eye-slash' : 'fa-eye'"></i></button></div><small x-show="editing && adminForm.username" class="mt-1 block font-normal text-slate-500">Kosongkan jika password tidak diubah.</small></label><div class="flex justify-end gap-2 border-t pt-4"><button type="button" @click="closeModal()" class="rounded border px-4 py-2 text-sm">Batal</button><button class="rounded bg-[#3c8dbc] px-4 py-2 text-sm font-bold text-white"><i class="fa-solid fa-floppy-disk mr-2"></i>Simpan</button></div></form>
+        <form x-show="modal==='self-lifecycle'" @submit.prevent="submitSelfLifecycle()" class="space-y-4 p-5">
+          <p class="text-sm text-slate-700" x-text="accountAction.action==='delete'?'Akun Administrator, hak akses, dan kredensial login Anda akan dihapus secara permanen.':'Akun Administrator Anda akan dinonaktifkan. Administrator pusat dapat mengaktifkannya kembali.'"></p>
+          <p class="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">Setelah dikonfirmasi, semua sesi login Anda akan berakhir. Riwayat patroli tetap tersimpan.</p>
+          <div><label for="accountActionPasswordInput" class="block text-sm font-bold">Password saat ini</label><div class="relative mt-1"><input id="accountActionPasswordInput" x-ref="accountActionPassword" x-model="accountAction.currentPassword" :type="showAccountActionPassword?'text':'password'" :disabled="accountActionSaving" autocomplete="current-password" required class="min-h-11 w-full rounded border border-slate-400 px-3 pr-12" /><button type="button" @click="showAccountActionPassword=!showAccountActionPassword" :aria-label="showAccountActionPassword?'Sembunyikan password':'Tampilkan password'" class="absolute inset-y-0 right-0 grid w-11 place-items-center text-slate-500"><i class="fa-solid" :class="showAccountActionPassword?'fa-eye-slash':'fa-eye'" aria-hidden="true"></i></button></div></div>
+          <p x-show="accountActionError" role="alert" class="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800" x-text="accountActionError"></p>
+          <div class="flex justify-end gap-2 border-t pt-4"><button type="button" @click="closeModal()" :disabled="accountActionSaving" class="min-h-11 rounded border border-slate-400 px-4 text-sm font-bold">Batal</button><button type="submit" :disabled="accountActionSaving || !accountAction.currentPassword" class="min-h-11 rounded bg-red-700 px-4 text-sm font-bold text-white disabled:opacity-50" x-text="accountActionSaving?'Memproses?':accountAction.action==='delete'?'Hapus akun saya':'Nonaktifkan akun saya'"></button></div>
+        </form>
+        <form x-show="modal==='admin-reactivate'" @submit.prevent="submitReactivateAdmin()" class="space-y-4 p-5">
+          <p class="break-words text-sm text-slate-700">Aktifkan kembali akun <strong x-text="accountAction.target?.nama"></strong>? Administrator tersebut dapat login kembali dengan kredensial yang sebelumnya terdaftar.</p>
+          <p x-show="accountActionError" role="alert" class="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800" x-text="accountActionError"></p>
+          <div class="flex justify-end gap-2 border-t pt-4"><button x-ref="accountReactivateCancel" type="button" @click="closeModal()" :disabled="accountActionSaving" class="min-h-11 rounded border border-slate-400 px-4 text-sm font-bold">Batal</button><button type="submit" :disabled="accountActionSaving" class="min-h-11 rounded bg-emerald-700 px-4 text-sm font-bold text-white disabled:opacity-50" x-text="accountActionSaving?'Mengaktifkan?':'Aktifkan akun'"></button></div>
+        </form>
+        <form x-show="modal==='self'" @submit.prevent="saveMyAccount" class="space-y-4 p-5">
+          <p class="text-sm text-slate-600">Ubah akun Anda sendiri. Role, nomor WhatsApp, dan hak akses unit tetap dikelola Administrator pusat.</p>
+          <label class="block text-sm font-bold text-slate-700">Nama lengkap<input x-model="selfForm.nama" required minlength="3" class="mt-1 w-full rounded border border-slate-400 px-3 py-2.5" /></label>
+          <label class="block text-sm font-bold text-slate-700">Username<input x-model="selfForm.username" required minlength="3" maxlength="32" autocomplete="username" class="mt-1 w-full rounded border border-slate-400 px-3 py-2.5" /></label>
+          <fieldset class="space-y-2 rounded border border-slate-300 p-3">
+            <legend class="px-1 text-sm font-bold">Notifikasi WhatsApp</legend>
+            <p x-show="data.adminUnitScope?.restricted" class="text-sm text-slate-600">Unit notifikasi: <strong x-text="data.adminUnitScope?.activeUnit || 'Belum ditetapkan'"></strong>.</p>
+            <label class="block text-sm">Penerimaan notifikasi
+              <select x-model="selfForm.notificationMode" class="mt-1 min-h-11 w-full rounded border border-slate-400 px-3 py-2.5">
+                <template x-if="!data.adminUnitScope?.restricted"><option value="all">Semua unit</option></template>
+                <option value="selected" x-text="data.adminUnitScope?.restricted ? 'Menerima notifikasi' : 'Unit tertentu'"></option>
+                <option value="none" :disabled="!data.selfNotificationCanDisable">Tidak menerima notifikasi</option>
+              </select>
+            </label>
+            <p x-show="!data.selfNotificationCanDisable" class="text-xs text-slate-600">Notifikasi harus tetap aktif karena tidak ada penerima pengganti untuk seluruh unit.</p>
+            <div x-show="!data.adminUnitScope?.restricted && selfForm.notificationMode==='selected'"><label class="block text-sm font-bold">Pilih satu unit notifikasi<select :value="selfForm.notificationUnits[0] || ''" @change="selfForm.notificationUnits=$event.target.value?[$event.target.value]:[]" :required="!data.adminUnitScope?.restricted && selfForm.notificationMode==='selected'" class="mt-1 min-h-11 w-full rounded border border-slate-400 bg-white px-3 py-2.5"><option value="">Pilih unit</option><template x-for="unit in data.adminUnitScope?.allowedUnits||[]" :key="unit"><option :value="unit" x-text="unit"></option></template></select></label></div>
+          </fieldset>
+          <fieldset class="space-y-3 rounded border border-slate-300 p-3">
+            <legend class="px-1 text-sm font-bold">Keamanan akun</legend>
+            <p class="text-xs text-slate-600">Masukkan password saat ini jika mengganti username atau password.</p>
+            <label class="block text-sm font-bold">Password saat ini<input x-model="selfForm.currentPassword" :type="showSelfPassword?'text':'password'" autocomplete="current-password" class="mt-1 w-full rounded border border-slate-400 px-3 py-2.5" /></label>
+            <label class="block text-sm font-bold">Password baru (opsional)<input x-model="selfForm.newPassword" :type="showSelfPassword?'text':'password'" minlength="10" maxlength="128" autocomplete="new-password" placeholder="Kosongkan jika tidak diubah" class="mt-1 w-full rounded border border-slate-400 px-3 py-2.5" /></label>
+            <label class="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" x-model="showSelfPassword" class="h-4 w-4" />Tampilkan password</label>
+          </fieldset>
+          <div class="flex justify-end gap-2 border-t pt-4"><button type="button" @click="closeModal()" :disabled="selfSaving" class="rounded border border-slate-400 px-4 py-2.5 text-sm">Batal</button><button type="submit" :disabled="selfSaving" class="rounded bg-[#3c8dbc] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60" x-text="selfSaving?'Menyimpan...':'Simpan perubahan'"></button></div>
+        </form>
+        <form x-show="modal==='time'" @submit.prevent="saveTime" class="schedule-form space-y-4 p-5">
+          <p class="break-words text-sm text-slate-600">Jadwal untuk <strong x-text="timeFormUnit || 'organisasi'"></strong></p>
+          <p x-show="timeError" role="alert" class="rounded border border-red-700 bg-red-50 p-3 text-sm text-red-800" x-text="timeError"></p>
+          <fieldset :disabled="timeSaving" class="space-y-4">
+            <div class="grid gap-4 sm:grid-cols-2"><label class="block min-w-0 text-sm font-bold">Jam masuk resmi<input x-ref="timeStart" type="time" x-model="time.masuk" required class="mt-1 w-full min-w-0 rounded border border-slate-500 px-3 py-2.5" /></label><label class="block min-w-0 text-sm font-bold">Jam pulang resmi<input type="time" x-model="time.pulang" required class="mt-1 w-full min-w-0 rounded border border-slate-500 px-3 py-2.5" /></label></div>
+            <fieldset class="rounded border border-slate-500 p-4"><legend class="px-1 text-sm font-bold">Rentang absen masuk</legend><div class="grid gap-3 sm:grid-cols-2"><label class="block min-w-0 text-sm font-bold">Mulai masuk<input type="time" x-model="time.mulaiMasuk" required class="mt-1 w-full min-w-0 rounded border border-slate-500 px-3 py-2.5" /></label><label class="block min-w-0 text-sm font-bold">Selesai masuk<input type="time" x-model="time.selesaiMasuk" required class="mt-1 w-full min-w-0 rounded border border-slate-500 px-3 py-2.5" /></label></div></fieldset>
+            <fieldset class="rounded border border-slate-500 p-4"><legend class="px-1 text-sm font-bold">Rentang absen pulang</legend><div class="grid gap-3 sm:grid-cols-2"><label class="block min-w-0 text-sm font-bold">Mulai pulang<input type="time" x-model="time.mulaiPulang" required class="mt-1 w-full min-w-0 rounded border border-slate-500 px-3 py-2.5" /></label><label class="block min-w-0 text-sm font-bold">Selesai pulang<input type="time" x-model="time.selesaiPulang" required class="mt-1 w-full min-w-0 rounded border border-slate-500 px-3 py-2.5" /></label></div></fieldset>
+            <label class="block text-sm font-bold">Toleransi masuk (menit)<input type="number" x-model.number="time.toleransi" required min="0" max="180" step="1" class="mt-1 w-full rounded border border-slate-500 px-3 py-2.5" /></label>
+          </fieldset>
+          <div class="flex justify-end gap-2 border-t pt-4"><button type="button" @click="closeModal()" :disabled="timeSaving" class="rounded border border-slate-500 px-4 py-2 text-sm hover:bg-slate-100">Batal</button><button type="submit" :disabled="timeSaving" class="rounded bg-[#3c8dbc] px-4 py-2 text-sm font-bold text-white hover:bg-[#337da8]" x-text="timeSaving ? 'Menyimpan...' : 'Simpan jadwal'"></button></div>
+        </form>
+      </div>
+    </div>
+
+    <div x-show="toast" x-transition x-cloak class="fixed bottom-5 right-5 z-[60] max-w-sm rounded-lg px-5 py-3 font-bold text-white shadow-2xl" :class="toastType === 'error' ? 'bg-red-700' : 'bg-emerald-600'"><i class="fa-solid mr-2" :class="toastType==='error'?'fa-circle-exclamation':'fa-circle-check'"></i><span x-text="toast"></span></div>
+
+    <script>
+      function dashboard() {
+        return {
+          tab: "patroli", modal: "", editing: false, sidebarOpen: false, sidebarCollapsed: false, settingsMenuOpen: false, userMenuOpen: false, brandSaving: false, brandLogoFile: null, brandLogoPreview: "", loading: true, reportLoading: false, reportError: "", rangeReportLoading: false, rangeReportError: "", rangeReportLoaded: false, rangeStartDate: "", rangeEndDate: "", rangeUnitFilter: "", toast: "", toastType: "ok", authChecked: false, authLoading: false, showLoginPassword: false, showAdminPassword: false, whatsappRefreshKey: Date.now(), whatsappTimer: null, whatsappResetKey: "", user: null, loginError: "", login: {username:"",password:""}, brand: {name:"Ruang Hadir",hasLogo:false,logoUrl:""}, brandForm: {name:"Ruang Hadir"}, data: { siswa: [], kelas: [], admins: [], jam: {}, whatsappBots: [] }, report: { rows: [] }, rangeReport: { startDate:"", endDate:"", rows:[] }, reportDate: "",
+          tabs: [{id:"patroli",label:"Riwayat Patroli",icon:"fa-solid fa-route"},{id:"titik-patroli",label:"Titik Patroli",icon:"fa-solid fa-map-location-dot"},{id:"laporan-patroli",label:"Laporan Patroli",icon:"fa-solid fa-clipboard-list"},{id:"siswa",label:"Anggota",icon:"fa-solid fa-users"},{id:"kelas",label:"Unit",icon:"fa-solid fa-layer-group"},{id:"brand",label:"Pengaturan Brand",icon:"fa-solid fa-palette"},{id:"whatsapp",label:"Bot Anggota",icon:"fa-brands fa-whatsapp"},{id:"admin",label:"Manajemen Pengguna",icon:"fa-solid fa-user-shield"}],
+          patrolPoints: [], patrolRows: [], patrolDate: "", patrolSearch: "", patrolError: "", patrolLoading: false, patrolLoadVersion: 0,
+          patrolReport: {startDate:"",endDate:"",unit:"",rows:[],recap:[]}, patrolReportStartDate: "", patrolReportEndDate: "", patrolReportUnit: "", patrolReportSearch: "", patrolReportError: "", patrolReportLoading: false, patrolReportVersion: 0,
+          patrolSaving: false, patrolDeleting: false, patrolLocating: false, patrolLocationHint: "", patrolModalError: "", patrolModalTrigger: null, patrolSelectedPoint: null, patrolForm: {id:"",unitName:"",name:"",latitude:"",longitude:"",radius:1,active:true},
+          tables: {
+            report:{search:"",classFilter:"",statusFilter:"",sortKey:"",sortDirection:"asc",page:1,size:10},
+            rangeReport:{sortKey:"name",sortDirection:"asc",page:1,size:10},
+            patrolRecap:{page:1,size:10}, patrolReport:{page:1,size:10},
+            students:{search:"",classFilter:"",photoFilter:"",sortKey:"",sortDirection:"asc",page:1,size:10},
+            classes:{search:"",studentFilter:"",sortKey:"",sortDirection:"asc",page:1,size:10},
+            permissions:{search:"",classFilter:"",evidenceFilter:"",sortKey:"",sortDirection:"asc",page:1,size:10},
+            admins:{search:"",accountFilter:"",roleFilter:"",sortKey:"",sortDirection:"asc",page:1,size:10}
+          },
+          student: { originalNomor:"", nomor:"", nama:"", kelas:"", orangTua:"" }, classForm: { originalNama:"", nama:"" }, permission: { nomor:"", tanggal:"", alasan:"" }, adminForm: { originalNomor:"", nomor:"", nama:"", username:"", password:"", role:"admin", className:"", notificationMode:"all", notificationUnits:[], accessMode:"all", accessUnits:[] }, selfForm: {nama:"",username:"",currentPassword:"",newPassword:"",notificationMode:"all",notificationUnits:[]}, selfSaving:false, showSelfPassword:false, accountAction:{action:"",currentPassword:"",target:null}, accountActionSaving:false, accountActionError:"",showAccountActionPassword:false, time: { masuk:"07:00", pulang:"14:00", toleransi:0, mulaiMasuk:"00:00", selesaiMasuk:"23:59", mulaiPulang:"00:00", selesaiPulang:"23:59" },
+          timeUnit: "", timeFormUnit: "", timeSaving: false, timeError: "", dashboardError: "", unitSwitching: false,
+          get selectedTimeUnit(){return this.data.kelas.find(unit=>unit.nama===this.timeUnit);},
+          get canManageUnits(){return this.user?.role==="admin" && this.data.adminUnitScope?.globalMode === true;},
+          get myAccount(){return (this.data.admins||[]).find(account=>account.isSelf);},
+          get canManageAllUsers(){return this.user?.role==="admin" && this.data.adminUnitScope?.globalMode === true;},
+          get adminNotificationRestricted(){return this.adminForm.role==="admin" && this.adminForm.accessMode==="selected";},
+          get canEditTime(){return (this.user?.role==="admin"
+             ? (!this.data.adminUnitScope || Boolean(this.timeUnit) || Boolean(this.data.adminUnitScope.globalMode))
+             : Boolean(this.selectedTimeUnit));},
+          get timeSummary(){const jam=this.selectedTimeUnit?.jadwal||this.data.jam||{};return {masuk:(jam.masuk||"09:00").slice(0,5),pulang:(jam.pulang||"16:00").slice(0,5),toleransi:Number(jam.toleransi)||0,mulaiMasuk:(jam.mulaiMasuk||"00:00").slice(0,5),selesaiMasuk:(jam.selesaiMasuk||"23:59").slice(0,5),mulaiPulang:(jam.mulaiPulang||"00:00").slice(0,5),selesaiPulang:(jam.selesaiPulang||"23:59").slice(0,5)};},
+          get cards() { const hadir=this.data.siswa.filter(s=>s.masuk).length, izin=this.data.siswa.filter(s=>s.izin).length; return [{label:"Total anggota",value:this.data.siswa.length,icon:"fa-solid fa-users",color:"#3c8dbc"},{label:"Hadir hari ini",value:hadir,icon:"fa-solid fa-circle-check",color:"#00a65a"},{label:"Belum hadir",value:Math.max(0,this.data.siswa.length-hadir-izin),icon:"fa-solid fa-clock",color:"#f39c12"},{label:"Izin",value:izin,icon:"fa-solid fa-file-circle-check",color:"#dd4b39"}]; },
+          get currentTab(){ return this.tabs.find(item=>item.id===this.tab)||this.tabs[0]; },
+          get visibleTabs() { if(this.user?.role==="admin")return this.data.adminUnitScope?.globalMode ? this.tabs : this.tabs.filter(item=>item.id!=="brand");return this.tabs.filter(item=>["patroli","titik-patroli","laporan-patroli","siswa","whatsapp"].includes(item.id)); },
+          patrolMenuOpen: true,
+          get mainTabs(){return this.visibleTabs.filter(item=>["patroli","titik-patroli","laporan-patroli","siswa","kelas"].includes(item.id));},
+          get visibleWhatsappBots(){return this.data.whatsappBots||[];},
+          get attendanceGroups(){return [{id:"patrol",label:"Patroli Sekuriti",icon:"fa-solid fa-shield-halved",open:this.patrolMenuOpen,items:this.mainTabs}];},
+          get settingsTabs(){return ["brand","whatsapp","admin"].map(id=>this.visibleTabs.find(item=>item.id===id)).filter(Boolean);},
+          get isSettingsTab(){return this.settingsTabs.some(item=>item.id===this.tab);},
+          roleLabel(role){return ({admin:"Administrator",wali_kelas:"Pengelola Unit"})[role]||"Pengguna";},
+          notificationLabel(admin){if(admin.active===false)return "Nonaktif";if(admin.notificationMode==="none")return "Tidak menerima";if(admin.notificationMode==="selected")return (admin.notificationUnits||[]).join(", ")||"Belum dipilih";return "Semua Unit";},
+          get administratorCountAfterSave(){const total=this.data.admins.filter(admin=>admin.role==="admin"&&admin.active!==false).length;return total+(!this.editing&&this.adminForm.role==="admin"?1:0);},
+          get canDisableAdminNotifications(){return this.administratorCountAfterSave>1;},
+          get brandInitials(){const words=String(this.brandForm.name||this.brand.name||"RH").trim().split(/\s+/);return words.slice(0,2).map(word=>word[0]||"").join("").toUpperCase()||"RH";},
+          get filteredReport(){
+            const t=this.tables.report,q=t.search.toLowerCase();
+            return this.report.rows.filter(r=>{
+              const matchesSearch=[r.nama,r.nomor,r.kelas,r.statusMasuk,r.statusPulang,r.izin].join(" ").toLowerCase().includes(q);
+              const matchesClass=!t.classFilter||r.kelas===t.classFilter;
+              const matchesStatus=!t.statusFilter||({
+                present:r.masuk!=="-",
+                "on-time":r.statusMasuk==="Tepat Waktu",
+                late:r.statusMasuk==="Terlambat",
+                permission:Boolean(r.izin),
+                absent:r.masuk==="-"&&!r.izin
+              })[t.statusFilter];
+              return matchesSearch&&matchesClass&&matchesStatus;
+            });
+          },
+          get pagedReport(){return this.paginate(this.sortRows(this.filteredReport,"report"),"report");},
+          get rangeReportRecapRows(){
+            const grouped=new Map();
+            for(const row of this.rangeReport.rows){
+              if(!grouped.has(row.nomor))grouped.set(row.nomor,{nomor:row.nomor,nama:row.nama,kelas:row.kelas,totalHari:0,hadir:0,tepatWaktu:0,terlambat:0,izin:0,belumHadir:0,sudahPulang:0,belumPulang:0});
+              const recap=grouped.get(row.nomor);recap.nama=row.nama||recap.nama;if(row.kelas&&row.kelas!=="-")recap.kelas=row.kelas;recap.totalHari++;
+              if(row.izin)recap.izin++;else if(row.masuk!=="-"){recap.hadir++;if(row.statusMasuk==="Tepat Waktu")recap.tepatWaktu++;if(row.statusMasuk==="Terlambat")recap.terlambat++;if(row.pulang!=="-")recap.sudahPulang++;else recap.belumPulang++;}else recap.belumHadir++;
+            }
+            return [...grouped.values()];
+          },
+          get pagedRangeReport(){return this.paginate(this.sortRows(this.rangeReportRecapRows,"rangeReport"),"rangeReport");},
+          get rangeReportPeriodLabel(){if(!this.rangeReport.startDate)return "Belum ada periode yang ditampilkan";const period=this.rangeReport.startDate===this.rangeReport.endDate?this.formatReportDate(this.rangeReport.startDate):`${this.formatReportDate(this.rangeReport.startDate)} sampai ${this.formatReportDate(this.rangeReport.endDate)}`;return `${period} · ${this.rangeUnitFilter||"Semua unit"} · ${this.rangeReportRecapRows.length} anggota · ${this.rangeReport.rows.length} catatan`;},
+          get filteredStudents(){
+            const t=this.tables.students,q=t.search.toLowerCase();
+            return this.data.siswa.filter(s=>{
+              const matchesSearch=[s.nama,s.nomor,s.kelas,s.orangTua].join(" ").toLowerCase().includes(q);
+              const matchesClass=!t.classFilter||(t.classFilter==="__none"?!s.kelas:s.kelas===t.classFilter);
+              const matchesPhoto=!t.photoFilter||(t.photoFilter==="available"?s.punyaFoto:!s.punyaFoto);
+              return matchesSearch&&matchesClass&&matchesPhoto;
+            });
+          },
+          get pagedStudents(){return this.paginate(this.sortRows(this.filteredStudents,"students"),"students");},
+          get filteredClasses(){
+            const t=this.tables.classes,q=t.search.toLowerCase();
+            return this.data.kelas.filter(k=>{
+              const matchesSearch=[k.nama,k.namaWali].join(" ").toLowerCase().includes(q);
+              const matchesStudents=!t.studentFilter||(t.studentFilter==="filled"?Number(k.jumlahSiswa)>0:Number(k.jumlahSiswa)===0);
+              return matchesSearch&&matchesStudents;
+            });
+          },
+          get pagedClasses(){return this.paginate(this.sortRows(this.filteredClasses,"classes"),"classes");},
+          get filteredPermissions(){
+            const t=this.tables.permissions,q=t.search.toLowerCase();
+            return this.report.rows.filter(r=>{
+              const matchesSearch=[r.nama,r.nomor,r.kelas,r.izin].join(" ").toLowerCase().includes(q);
+              const matchesClass=!t.classFilter||r.kelas===t.classFilter;
+              const matchesEvidence=!t.evidenceFilter||(t.evidenceFilter==="available"?r.buktiIzin:!r.buktiIzin);
+              return r.izin&&matchesSearch&&matchesClass&&matchesEvidence;
+            });
+          },
+          get pagedPermissions(){return this.paginate(this.sortRows(this.filteredPermissions,"permissions"),"permissions");},
+          get filteredAdmins(){
+            const t=this.tables.admins,q=t.search.toLowerCase();
+            return this.data.admins.filter(a=>{
+              const matchesSearch=[a.nama,a.nomor,a.username,a.className,this.notificationLabel(a)].join(" ").toLowerCase().includes(q);
+              const matchesAccount=!t.accountFilter||(t.accountFilter==="available"?Boolean(a.username):!a.username);
+              const matchesRole=!t.roleFilter||a.role===t.roleFilter;
+              return matchesSearch&&matchesAccount&&matchesRole;
+            });
+          },
+          get pagedAdmins(){return this.paginate(this.sortRows(this.filteredAdmins,"admins"),"admins");},
+          get modalTitle(){if(this.modal==="patrol-point")return this.patrolForm.id?"Edit titik patroli":"Tambah titik patroli";if(this.modal==="patrol-detail")return "Detail titik patroli";if(this.modal==="patrol-delete")return "Hapus titik patroli";if(this.modal==="self-lifecycle")return this.accountAction.action==="delete"?"Hapus akun saya":"Nonaktifkan akun saya";if(this.modal==="admin-reactivate")return "Aktifkan akun Administrator";return {student:this.editing?"Edit Anggota":"Tambah Anggota",class:this.editing?"Edit Unit":"Tambah Unit",permission:"Tambah Izin",admin:this.editing?"Edit Pengguna":"Tambah Pengguna",self:"Pengaturan Akun Saya",time:"Ubah Jadwal Absensi"}[this.modal]||"Form Data";},
+          async init(){ this.sidebarCollapsed=localStorage.getItem("sidebarCollapsed")==="true";await this.loadBrand();try{this.user=await this.request("/api/auth/me");await this.loadDashboard();this.openRequestedTab();}catch(e){this.user=null;}finally{this.authChecked=true;} },
+          async loadDashboard(){ await this.refresh();this.reportDate=this.data.tanggal;this.rangeStartDate=this.data.tanggal;this.rangeEndDate=this.data.tanggal;this.permission.tanggal=this.data.tanggal;this.patrolDate=this.data.tanggal;this.patrolReportStartDate=this.patrolDate.slice(0,7)+"-01";this.patrolReportEndDate=this.patrolDate;await this.loadPatrol(); },
+          toggleSidebar(){if(innerWidth<1024)this.sidebarOpen=!this.sidebarOpen;else{this.sidebarCollapsed=!this.sidebarCollapsed;localStorage.setItem("sidebarCollapsed",this.sidebarCollapsed);}},
+          toggleSettingsMenu(){if(innerWidth>=1024&&this.sidebarCollapsed){this.sidebarCollapsed=false;this.settingsMenuOpen=true;localStorage.setItem("sidebarCollapsed","false");return;}this.settingsMenuOpen=!this.settingsMenuOpen;},
+          toggleAttendanceMenu(){if(innerWidth>=1024&&this.sidebarCollapsed){this.sidebarCollapsed=false;this.patrolMenuOpen=true;localStorage.setItem("sidebarCollapsed","false");return;}this.patrolMenuOpen=!this.patrolMenuOpen;},
+          openRequestedTab(){const requested=location.hash.slice(1);if(this.visibleTabs.some(item=>item.id===requested))this.changeTab(requested);},
+          changeTab(id){if(!this.visibleTabs.some(item=>item.id===id))return;this.tab=id;this.sidebarOpen=false;if(this.isSettingsTab)this.settingsMenuOpen=true;else this.patrolMenuOpen=true;if(["patroli","titik-patroli"].includes(id))void this.loadPatrol();if(id==="laporan-patroli")void this.loadPatrolReport();history.replaceState(null,"",`#${id}`);if(id==="whatsapp"){this.startWhatsappRefresh();void this.refreshWhatsapp();}else this.stopWhatsappRefresh();const key={siswa:"students",kelas:"classes",admin:"admins"}[id];if(key)this.tables[key].page=1;},
+          openModal(type){if(type==="class"&&!this.canManageUnits)return;this.editing=false;if(type==="time"){if(!this.canEditTime || this.timeSaving || this.dashboardError)return;this.timeFormUnit=this.timeUnit;this.time={...this.timeSummary};this.timeError="";}if(type==="student")this.student={originalNomor:"",nomor:"",nama:"",kelas:"",orangTua:""};if(type==="class")this.classForm={originalNama:"",nama:""};if(type==="permission")this.permission={nomor:"",tanggal:this.reportDate||this.data.tanggal,alasan:""};if(type==="admin"){this.adminForm={originalNomor:"",nomor:"",nama:"",username:"",password:"",role:this.canManageAllUsers?"admin":"wali_kelas",className:this.canManageAllUsers?"":this.data.adminUnitScope?.activeUnit||"",notificationMode:"all",notificationUnits:[],accessMode:"all",accessUnits:[]};this.showAdminPassword=false;}this.modal=type;},
+          closeModal(){
+            if((this.modal==="time"&&this.timeSaving)||(this.modal==="self"&&this.selfSaving)||(this.modal==="patrol-point"&&this.patrolSaving)||(this.modal==="patrol-delete"&&this.patrolDeleting)||(["self-lifecycle","admin-reactivate"].includes(this.modal)&&this.accountActionSaving))return;
+            const wasTime=this.modal==="time", wasPatrol=this.modal.startsWith("patrol-");
+            const trigger=this.patrolModalTrigger;
+            this.modal="";this.selfForm.currentPassword="";this.selfForm.newPassword="";this.accountAction.currentPassword="";this.accountActionError="";this.editing=false;
+            if(wasTime)this.$nextTick?.(()=>this.$refs?.scheduleEditButton?.focus());
+            if(wasPatrol){
+              this.patrolLocating=false;this.patrolModalTrigger=null;this.patrolModalError="";this.patrolSelectedPoint=null;
+              this.$nextTick?.(()=>{if(trigger?.isConnected&&trigger.getClientRects().length)trigger.focus();else this.$refs?.patrolAddButton?.focus();});
+            }
+          },
+          trapModalFocus(event){const controls=[...event.currentTarget.querySelectorAll('button,input,select,textarea,a[href],[tabindex="0"]')].filter(el=>!el.matches(':disabled')&&el.getClientRects().length);const first=controls[0],last=controls.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}},
+          hasTableFilters(key){const t=this.tables[key];return Boolean(t.search||Object.entries(t).some(([name,value])=>name.endsWith("Filter")&&value));},
+          resetTableFilters(key){const t=this.tables[key];t.search="";for(const name of Object.keys(t))if(name.endsWith("Filter"))t[name]="";t.page=1;},
+          toggleSort(tableKey,sortKey){const t=this.tables[tableKey];if(t.sortKey===sortKey)t.sortDirection=t.sortDirection==="asc"?"desc":"asc";else{t.sortKey=sortKey;t.sortDirection="asc";}t.page=1;},
+          sortIcon(tableKey,sortKey){const t=this.tables[tableKey];if(t.sortKey!==sortKey)return "fa-sort";return t.sortDirection==="asc"?"fa-sort-up":"fa-sort-down";},
+          sortAria(tableKey,sortKey){const t=this.tables[tableKey];if(t.sortKey!==sortKey)return "none";return t.sortDirection==="asc"?"ascending":"descending";},
+          sortRows(rows,tableKey){
+            const t=this.tables[tableKey];
+            if(!t.sortKey)return rows;
+            const valueGetters={
+              report:{name:r=>r.nama,class:r=>r.kelas,arrival:r=>r.masuk,arrivalStatus:r=>r.statusMasuk,departure:r=>r.pulang,note:r=>r.izin||r.statusPulang},
+              rangeReport:{name:r=>r.nama,class:r=>r.kelas,totalDays:r=>r.totalHari,present:r=>r.hadir,onTime:r=>r.tepatWaktu,late:r=>r.terlambat,permission:r=>r.izin,absent:r=>r.belumHadir,departed:r=>r.sudahPulang,notDeparted:r=>r.belumPulang},
+              students:{name:r=>r.nama,phone:r=>r.nomor,class:r=>r.kelas,parent:r=>r.orangTua,photo:r=>Number(Boolean(r.punyaFoto))},
+              classes:{name:r=>r.nama,guardian:r=>r.namaWali,studentCount:r=>Number(r.jumlahSiswa)||0},
+              permissions:{name:r=>r.nama,class:r=>r.kelas,date:()=>this.report.tanggal,reason:r=>r.izin,evidence:r=>Number(Boolean(r.buktiIzin))},
+              admins:{name:r=>r.nama,phone:r=>r.nomor,username:r=>r.username,role:r=>this.roleLabel(r.role),status:r=>r.active===false?0:r.isSelf?2:1}
+            };
+            const valueFor=valueGetters[tableKey]?.[t.sortKey];
+            if(!valueFor)return rows;
+            const direction=t.sortDirection==="desc"?-1:1;
+            return [...rows].sort((a,b)=>{
+              const left=valueFor(a),right=valueFor(b);
+              const result=typeof left==="number"&&typeof right==="number"?left-right:String(left??"").localeCompare(String(right??""),"id",{numeric:true,sensitivity:"base"});
+              return result*direction;
+            });
+          },
+          paginate(rows,key){const t=this.tables[key],max=Math.max(1,Math.ceil(rows.length/t.size));if(t.page>max)t.page=max;return rows.slice((t.page-1)*t.size,t.page*t.size);},
+          rowNumber(key,index){return (this.tables[key].page-1)*this.tables[key].size+index+1;},
+          pageInfo(key,total){if(!total)return "Menampilkan 0 data";const t=this.tables[key],start=(t.page-1)*t.size+1,end=Math.min(t.page*t.size,total);return `Menampilkan ${start}-${end} dari ${total} data`;},
+          prevPage(key){if(this.tables[key].page>1)this.tables[key].page--;},
+          nextPage(key,total){if(this.tables[key].page<Math.ceil(total/this.tables[key].size))this.tables[key].page++;},
+          async loginDashboard(){this.authLoading=true;this.loginError="";try{const result=await this.request("/api/auth/login",{method:"POST",body:JSON.stringify(this.login)});this.user=result.user;this.login.password="";await this.loadDashboard();this.openRequestedTab();}catch(e){this.loginError=e.message;}finally{this.authLoading=false;}},
+          resetDashboardSession(){
+            this.userMenuOpen=false;this.settingsMenuOpen=false;this.selfForm.currentPassword="";this.selfForm.newPassword="";
+            this.accountAction={action:"",currentPassword:"",target:null};this.accountActionSaving=false;this.accountActionError="";this.showAccountActionPassword=false;
+            this.stopWhatsappRefresh();this.tab="patroli";this.patrolRows=[];this.patrolPoints=[];this.patrolLoadVersion++;this.clearPatrolReport();this.patrolReportUnit="";this.patrolReportSearch="";this.modal="";this.patrolLocating=false;this.patrolModalTrigger=null;this.patrolSelectedPoint=null;history.replaceState(null,"",location.pathname);this.user=null;this.data={siswa:[],kelas:[],admins:[],jam:{},whatsappBots:[]};this.login={username:"",password:""};this.showLoginPassword=false;
+          },
+          async logout(){try{await this.request("/api/auth/logout",{method:"POST",body:"{}"});}finally{this.resetDashboardSession();}},
+          async refresh(){this.loading=true;this.dashboardError="";try{this.data=await this.request("/api/dashboard");if(!this.selectedTimeUnit || (this.data.adminUnitScope?.activeUnit && this.timeUnit!==this.data.adminUnitScope.activeUnit))this.timeUnit=this.user?.role==="admin"&&this.data.adminUnitScope?.globalMode?"":this.data.kelas[0]?.nama||"";}catch(e){this.dashboardError="Data unit gagal dimuat. Coba muat ulang.";throw e;}finally{this.loading=false;}},
+          async selectActiveUnit(event){const previous=this.data.adminUnitScope?.activeUnit||"";const unit=event.target.value;this.unitSwitching=true;if(this.modal.startsWith("patrol-"))this.closeModal();this.patrolRows=[];this.patrolPoints=[];this.patrolLoadVersion++;this.clearPatrolReport();this.patrolReportUnit="";try{await this.request("/api/admin/active-unit",{method:"POST",body:JSON.stringify({unit})});this.timeUnit="";this.rangeUnitFilter="";this.tables.admins.roleFilter="";this.tables.admins.page=1;this.rangeReportLoaded=false;this.modal="";await this.refresh();await this.loadPatrol();if(this.tab==="laporan-patroli")await this.loadPatrolReport();if(!this.visibleTabs.some(item=>item.id===this.tab))this.changeTab("patroli");this.notify(unit? "Unit aktif: "+unit : "Menampilkan semua unit");}catch(e){event.target.value=previous;this.notify(e.message,"error");await this.loadPatrol();if(this.tab==="laporan-patroli")await this.loadPatrolReport();}finally{this.unitSwitching=false;}},
+          whatsappStatus(state){return {starting:"Menyiapkan sesi",connecting:"Menghubungkan",qr:"Pindai QR",open:"Terhubung",closed:"Mencoba kembali",logged_out:"Sudah logout",mismatch:"Nomor tidak sesuai",error:"Gagal"}[state]||state;},
+          whatsappQrUrl(bot){return `/api/whatsapp/${encodeURIComponent(bot.key)}/qr.svg?v=${this.whatsappRefreshKey}`;},
+          startWhatsappRefresh(){this.stopWhatsappRefresh();this.whatsappRefreshKey=Date.now();this.whatsappTimer=setInterval(()=>this.refreshWhatsapp(),5000);},
+          stopWhatsappRefresh(){if(this.whatsappTimer){clearInterval(this.whatsappTimer);this.whatsappTimer=null;}},
+          async refreshWhatsapp(){try{const latest=await this.request("/api/dashboard");this.data.whatsappBots=latest.whatsappBots||[];this.data.botReady=latest.botReady;this.whatsappRefreshKey=Date.now();}catch(e){this.notify(e.message,"error");}},
+          async resetWhatsapp(bot){if(this.whatsappResetKey)return;if(!confirm(`Hapus sesi WhatsApp ${bot.label}? Bot akan terputus dan perlu memindai QR baru.`))return;this.whatsappResetKey=bot.key;try{await this.request(`/api/whatsapp/${encodeURIComponent(bot.key)}/reset`,{method:"POST",body:"{}"});this.notify("Sesi dihapus. Pindai QR baru untuk menghubungkan bot.");await this.refreshWhatsapp();}catch(e){this.notify(e.message,"error");}finally{this.whatsappResetKey="";}},
+          clearBrandLogoSelection(){if(this.brandLogoPreview)URL.revokeObjectURL(this.brandLogoPreview);this.brandLogoPreview="";this.brandLogoFile=null;},
+          applyBrand(brand){this.clearBrandLogoSelection();this.brand={name:brand?.name||"Ruang Hadir",hasLogo:Boolean(brand?.hasLogo),logoUrl:brand?.logoUrl||""};this.brandForm.name=this.brand.name;document.title=`${this.brand.name} | Panel Administrasi`;},
+          async loadBrand(){try{this.applyBrand(await this.request("/api/brand"));}catch(_error){document.title=`${this.brand.name} | Panel Administrasi`; }},
+          selectBrandLogo(event){const file=event.target.files?.[0];if(!file){this.clearBrandLogoSelection();return;}if(!["image/png","image/jpeg"].includes(file.type)||file.size>2*1024*1024){event.target.value="";this.clearBrandLogoSelection();this.notify("Logo harus berupa PNG/JPG dengan ukuran maksimal 2 MB.","error");return;}this.clearBrandLogoSelection();this.brandLogoFile=file;this.brandLogoPreview=URL.createObjectURL(file);},
+          async saveBrand(){this.brandSaving=true;try{const form=new FormData();form.append("name",this.brandForm.name);if(this.brandLogoFile)form.append("logo",this.brandLogoFile);const result=await this.request("/api/settings/brand",{method:"POST",body:form});this.applyBrand(result.brand);this.notify("Pengaturan brand tersimpan");}catch(e){this.notify(e.message,"error");}finally{this.brandSaving=false;}},
+          async removeBrandLogo(){if(!confirm("Hapus logo brand dan gunakan inisial nama aplikasi?"))return;this.brandSaving=true;try{const result=await this.request("/api/settings/brand/logo",{method:"DELETE"});this.applyBrand(result.brand);this.notify("Logo brand dihapus");}catch(e){this.notify(e.message,"error");}finally{this.brandSaving=false;}},
+          async request(url, options={}){ const res=await fetch(url,{headers:options.body instanceof FormData?{}:{"Content-Type":"application/json"},...options}); const body=res.headers.get("content-type")?.includes("json")?await res.json():{}; if(!res.ok) throw new Error(body.error||"Permintaan gagal"); return body; },
+          notify(message,type="ok"){ this.toast=message; this.toastType=type; setTimeout(()=>this.toast="",3000); },
+          async act(fn,message,reloadReport=false){ try { await fn(); await this.refresh();if(reloadReport)await this.loadReport();this.closeModal();this.notify(message); } catch(e){ this.notify(e.message,"error"); } },
+          saveStudent(){ return this.act(async()=>{await this.request("/api/students",{method:"POST",body:JSON.stringify(this.student)});},"Data anggota tersimpan"); },
+          editStudent(s){ this.editing=true;this.student={originalNomor:s.nomor,nomor:s.nomor,nama:s.nama,kelas:s.kelas,orangTua:s.orangTua};this.modal="student"; },
+          removeStudent(s){ if(confirm(`Hapus ${s.nama}?`)) this.act(()=>this.request(`/api/students/${s.nomor}`,{method:"DELETE"}),"Anggota dihapus"); },
+          saveClass(){if(!this.canManageUnits)return;return this.act(()=>this.request("/api/classes",{method:"POST",body:JSON.stringify(this.classForm)}),"Unit tersimpan"); },
+          editClass(k){if(!this.canManageUnits)return;this.editing=true;this.classForm={originalNama:k.nama,nama:k.nama};this.modal="class";},
+          removeClass(k){if(!this.canManageUnits)return;if(confirm(`Hapus unit ${k.nama}?`)) this.act(()=>this.request(`/api/classes/${encodeURIComponent(k.nama)}`,{method:"DELETE"}),"Unit dihapus"); },
+          async uploadPhoto(number,event){ const file=event.target.files[0]; if(!file)return; const form=new FormData();form.append("photo",file); await this.act(()=>this.request(`/api/students/${number}/photo`,{method:"POST",body:form}),"Foto referensi tersimpan"); },
+          savePermission(){ return this.act(()=>this.request("/api/permissions",{method:"POST",body:JSON.stringify(this.permission)}),"Izin tersimpan",true); },
+          removePermission(row){if(confirm(`Hapus izin ${row.nama}?`))this.act(()=>this.request(`/api/permissions/${this.report.tanggal}/${row.nomor}`,{method:"DELETE"}),"Izin dihapus",true);},
+          openSelfLifecycle(action){
+            if(this.user?.role!=="admin"||!this.myAccount||this.accountActionSaving||!["deactivate","delete"].includes(action))return;
+            if(this.data.selfAccountClosureError){this.notify(this.data.selfAccountClosureError,"error");return;}
+            this.accountAction={action,currentPassword:"",target:null};this.accountActionError="";this.showAccountActionPassword=false;this.modal="self-lifecycle";
+          },
+          async submitSelfLifecycle(){
+            if(this.modal!=="self-lifecycle"||this.accountActionSaving||!this.accountAction.currentPassword)return;
+            const action=this.accountAction.action;
+            this.accountActionSaving=true;this.accountActionError="";
+            try{
+              await this.request("/api/admin/me/lifecycle",{method:"POST",body:JSON.stringify({action,currentPassword:this.accountAction.currentPassword})});
+              this.resetDashboardSession();
+              this.notify(action==="delete"?"Akun Anda telah dihapus.":"Akun Anda telah dinonaktifkan.");
+            }catch(error){this.accountActionError=error.message;}finally{this.accountActionSaving=false;}
+          },
+          openReactivateAdmin(admin){
+            if(!this.canManageAllUsers||admin.role!=="admin"||admin.active!==false||this.accountActionSaving)return;
+            this.accountAction={action:"reactivate",currentPassword:"",target:{...admin}};this.accountActionError="";this.modal="admin-reactivate";
+          },
+          async submitReactivateAdmin(){
+            if(this.modal!=="admin-reactivate"||this.accountActionSaving||!this.accountAction.target)return;
+            this.accountActionSaving=true;this.accountActionError="";
+            try{
+              await this.request(`/api/admins/${encodeURIComponent(this.accountAction.target.nomor)}/reactivate`,{method:"POST",body:"{}"});
+              await this.refresh();this.accountActionSaving=false;this.closeModal();this.notify("Akun Administrator diaktifkan kembali.");
+            }catch(error){this.accountActionError=error.message;}finally{this.accountActionSaving=false;}
+          },
+          openMyAccount(){if(this.user?.role!=="admin"||!this.myAccount)return;const own=this.myAccount;const restricted=this.data.adminUnitScope?.restricted;const unit=this.data.adminUnitScope?.activeUnit||"";const mode=restricted?(own.notificationMode==="none"?"none":"selected"):own.notificationMode;this.selfForm={nama:own.nama,username:own.username,currentPassword:"",newPassword:"",notificationMode:mode,notificationUnits:restricted?(unit?[unit]:[]):(own.notificationUnits||[]).slice(0,1)};this.showSelfPassword=false;this.modal="self";},
+          async saveMyAccount(){if(this.selfSaving)return;const scope=this.data.adminUnitScope||{};const allowed=scope.allowedUnits||[];if(scope.restricted){if(!scope.activeUnit){this.notify("Unit Administrator belum ditetapkan.","error");return;}this.selfForm.notificationMode=this.selfForm.notificationMode==="none"?"none":"selected";this.selfForm.notificationUnits=this.selfForm.notificationMode==="selected"?[scope.activeUnit]:[];}else if(this.selfForm.notificationMode==="selected"&&(this.selfForm.notificationUnits.length!==1||!allowed.includes(this.selfForm.notificationUnits[0]))){this.notify("Pilih tepat satu unit yang diizinkan untuk notifikasi.","error");return;}if(this.selfForm.notificationMode==="none"&&!this.data.selfNotificationCanDisable){this.notify("Pengaturan ini tidak dapat dimatikan karena unit memerlukan penerima notifikasi.","error");return;}this.selfSaving=true;try{const result=await this.request("/api/admin/me",{method:"POST",body:JSON.stringify(this.selfForm)});this.user.username=result.username;this.user.nama=result.nama;await this.refresh();this.selfSaving=false;this.closeModal();this.notify("Pengaturan akun berhasil disimpan.");}catch(e){this.notify(e.message,"error");}finally{this.selfSaving=false;}},
+          syncAdminNotificationScope(){if(this.adminNotificationRestricted){const unit=this.adminForm.accessUnits[0]||"";this.adminForm.notificationMode=this.adminForm.notificationMode==="none"?"none":"selected";this.adminForm.notificationUnits=unit?[unit]:[];}else if(this.adminForm.notificationMode==="selected"&&!this.adminForm.notificationUnits.length){this.adminForm.notificationUnits=[];}else if(this.adminForm.notificationMode!=="selected"&&this.adminForm.notificationMode!=="none"&&this.adminForm.notificationMode!=="all"){this.adminForm.notificationMode="all";}},
+          saveAdmin(){if(this.adminNotificationRestricted)this.syncAdminNotificationScope();if(!this.canManageAllUsers && (this.adminForm.role!=="wali_kelas"||this.adminForm.className!==this.data.adminUnitScope?.activeUnit)){this.notify("Anda hanya dapat mengelola Operator Bot pada unit aktif.","error");return;}if(this.adminForm.role==="admin"&&this.adminForm.accessMode==="selected"&&this.adminForm.accessUnits.length!==1){this.notify("Pilih tepat satu unit untuk Administrator ini.","error");return;}if(this.adminForm.role==="admin"&&this.adminForm.notificationMode==="selected"&&this.adminForm.notificationUnits.length!==1){this.notify("Pilih tepat satu unit untuk notifikasi.","error");return;}if(this.adminForm.role==="admin"&&this.adminForm.notificationMode==="none"&&!this.canDisableAdminNotifications){this.notify("Administrator satu-satunya tidak boleh menonaktifkan notifikasi.","error");return;}return this.act(()=>this.request("/api/admins",{method:"POST",body:JSON.stringify(this.adminForm)}),this.editing?"User diperbarui":"User baru ditambahkan");},
+          editAdmin(admin){if(admin.isSelf){this.openMyAccount();return;}if(!this.canManageAllUsers && (admin.role!=="wali_kelas"||admin.className!==this.data.adminUnitScope?.activeUnit))return;this.editing=true;this.showAdminPassword=false;this.adminForm={originalNomor:admin.nomor,nomor:admin.nomor,nama:admin.nama,username:admin.username||"",password:"",role:admin.role||"admin",className:admin.className||"",notificationMode:admin.notificationMode||"all",notificationUnits:(admin.notificationUnits||[]).slice(0,1),accessMode:admin.accessMode||"all",accessUnits:[(admin.accessUnits||[]).includes(this.data.adminUnitScope?.activeUnit)?this.data.adminUnitScope.activeUnit:(admin.accessUnits||[])[0]].filter(Boolean)};this.syncAdminNotificationScope();this.modal="admin";},
+          removeAdmin(nomor){if(!this.data.admins.some(user=>user.nomor===nomor))return;if(confirm(`Hapus user ${nomor}?`)) return this.act(()=>this.request(`/api/admins/${nomor}`,{method:"DELETE"}),"User dihapus"); },
+          async saveTime(){if(this.timeSaving)return;this.timeSaving=true;this.timeError="";try{await this.request("/api/settings/time",{method:"POST",body:JSON.stringify({...this.time,unit:this.timeFormUnit})});await this.refresh();this.timeSaving=false;this.closeModal();this.notify(this.timeFormUnit?`Jadwal ${this.timeFormUnit} diperbarui`:"Jadwal organisasi diperbarui");}catch(e){this.timeError=e.message;}finally{this.timeSaving=false;}},
+          async resetTime(){if(this.timeSaving||!this.selectedTimeUnit?.jadwal)return;const unit=this.timeUnit;if(!confirm(`Gunakan jadwal organisasi untuk unit ${unit}?`))return;this.timeSaving=true;this.timeError="";try{await this.request(`/api/settings/time?unit=${encodeURIComponent(unit)}`,{method:"DELETE"});await this.refresh();this.notify(`${unit} mengikuti jadwal organisasi`);}catch(e){this.timeError=e.message;}finally{this.timeSaving=false;}},
+          get filteredPatrolRows(){
+            const query=this.patrolSearch.trim().toLowerCase();
+            return this.patrolRows.filter(row=>[row.memberName,row.pointName,row.unitName].some(value=>String(value||"").toLowerCase().includes(query)));
+          },
+          async loadPatrol(){
+            const version=++this.patrolLoadVersion;
+            this.patrolLoading=true;this.patrolError="";
+            const date=this.patrolDate||this.data.tanggal;
+            try{
+              const [points,history]=await Promise.all([this.request("/api/patrol-points"),this.request(`/api/patrol-history?date=${encodeURIComponent(date)}`)]);
+              if(version!==this.patrolLoadVersion)return;
+              this.patrolPoints=points.points;this.patrolRows=history.rows;
+            }catch(error){
+              if(version!==this.patrolLoadVersion)return;
+              this.patrolError=error.message;this.patrolPoints=[];this.patrolRows=[];
+            }finally{if(version===this.patrolLoadVersion)this.patrolLoading=false;}
+          },
+          clearPatrolReport(){
+            this.patrolReportVersion++;
+            this.patrolReport={startDate:"",endDate:"",unit:"",rows:[],recap:[]};
+            this.patrolReportError="";this.patrolReportLoading=false;
+          },
+          async loadPatrolReport(){
+            const version=++this.patrolReportVersion;
+            this.patrolReportError="";
+            if(!this.patrolReportStartDate||!this.patrolReportEndDate||this.patrolReportStartDate>this.patrolReportEndDate){
+              this.patrolReportError="Pilih rentang tanggal yang valid.";
+              this.patrolReportLoading=false;
+              return false;
+            }
+            const query=new URLSearchParams({startDate:this.patrolReportStartDate,endDate:this.patrolReportEndDate,unit:this.patrolReportUnit,search:this.patrolReportSearch}).toString();
+            this.patrolReportLoading=true;
+            try{
+              const report=await this.request(`/api/patrol-report?${query}`);
+              if(version!==this.patrolReportVersion)return false;
+              this.patrolReport=report;this.tables.patrolRecap.page=1;this.tables.patrolReport.page=1;
+              return query;
+            }catch(error){
+              if(version===this.patrolReportVersion)this.patrolReportError=error.message;
+              return false;
+            }finally{if(version===this.patrolReportVersion)this.patrolReportLoading=false;}
+          },
+          async downloadPatrolReport(){
+            const query=await this.loadPatrolReport();
+            if(query)window.location.assign(`/api/patrol-export?${query}`);
+          },
+          editPatrolPoint(point,trigger=null){
+            if(this.user?.role!=="admin"||this.patrolSaving)return;
+            this.patrolForm=point?{...point}:{id:"",unitName:this.data.adminUnitScope?.activeUnit||this.data.kelas[0]?.nama||"",name:"",latitude:"",longitude:"",radius:1,active:true};
+            this.patrolLocationHint="";this.patrolModalError="";this.patrolLocating=false;
+            this.patrolModalTrigger=trigger;this.modal="patrol-point";
+          },
+          openPatrolDetail(point,trigger=null){
+            this.patrolSelectedPoint={...point};this.patrolModalTrigger=trigger;this.patrolModalError="";this.modal="patrol-detail";
+          },
+          openPatrolDelete(point,trigger=null){
+            if(this.user?.role!=="admin"||this.patrolDeleting)return;
+            this.patrolSelectedPoint={...point};this.patrolModalTrigger=trigger;this.patrolModalError="";this.modal="patrol-delete";
+          },
+          async deletePatrolPoint(){
+            if(this.user?.role!=="admin"||this.modal!=="patrol-delete"||!this.patrolSelectedPoint||this.patrolDeleting)return;
+            this.patrolDeleting=true;this.patrolModalError="";
+            try{
+              await this.request(`/api/patrol-points/${encodeURIComponent(this.patrolSelectedPoint.id)}`,{method:"DELETE"});
+              await this.loadPatrol();this.patrolDeleting=false;this.closeModal();this.notify("Titik patroli dihapus.");
+            }catch(error){this.patrolModalError=error.message;}finally{this.patrolDeleting=false;}
+          },
+          capturePointLocation(){
+            if(this.modal!=="patrol-point"||this.patrolLocating||this.patrolSaving)return;
+            if(!navigator.geolocation){this.patrolLocationHint="GPS tidak tersedia.";return;}
+            const form=this.patrolForm;
+            this.patrolLocating=true;this.patrolLocationHint="Menentukan koordinat?";
+            navigator.geolocation.getCurrentPosition(({coords})=>{
+              if(this.patrolForm!==form||this.modal!=="patrol-point")return;
+              form.latitude=coords.latitude;form.longitude=coords.longitude;
+              this.patrolLocationHint=`Akurasi koordinat: ${coords.accuracy.toFixed(2)} m.`;
+              this.patrolLocating=false;
+            },()=>{
+              if(this.patrolForm!==form||this.modal!=="patrol-point")return;
+              this.patrolLocationHint="GPS tidak dapat dibaca. Izinkan lokasi atau masukkan koordinat.";this.patrolLocating=false;
+            },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+          },
+          async savePatrolPoint(){
+            if(this.modal!=="patrol-point"||this.patrolSaving||this.patrolLocating)return;
+            this.patrolSaving=true;this.patrolModalError="";
+            try{
+              await this.request("/api/patrol-points",{method:"POST",body:JSON.stringify(this.patrolForm)});
+              await this.loadPatrol();this.patrolSaving=false;this.closeModal();
+              this.notify("Titik patroli tersimpan.");
+            }catch(error){this.patrolModalError=error.message;}finally{this.patrolSaving=false;}
+          },
+          patrolQrUrl(point){return `/api/patrol-points/${encodeURIComponent(point.id)}/qr.svg`;},
+          printPatrolQr(point){
+            const pop=window.open("","_blank");
+            if(!pop){this.notify("Izinkan pop-up untuk mencetak QR.","error");return;}
+            pop.opener=null;
+            const doc=pop.document;
+            doc.title=point.name;
+            const title=doc.createElement("h1");title.textContent=point.name;
+            const unit=doc.createElement("p");unit.textContent=point.unitName;
+            const qr=doc.createElement("img");qr.alt=`QR titik ${point.name}`;qr.width=300;qr.style.maxWidth="100%";
+            const instructions=doc.createElement("p");instructions.textContent="Pindai QR untuk verifikasi patroli.";
+            doc.body.style.cssText="font-family:system-ui,sans-serif;text-align:center;margin:32px;color:#111";
+            doc.body.append(title,unit,qr,instructions);
+            qr.onload=()=>{pop.focus();pop.print();};
+            qr.onerror=()=>{instructions.textContent="QR gagal dimuat. Tutup halaman dan coba lagi.";};
+            qr.src=new URL(this.patrolQrUrl(point),location.origin).href;
+          },
+          async loadReport(){this.reportLoading=true;this.reportError="";try{this.report=await this.request(`/api/report?date=${this.reportDate}`);this.tables.report.page=1;this.tables.permissions.page=1;}catch(e){this.reportError=e.message;this.notify(e.message,"error");}finally{this.reportLoading=false;}},
+          validateRangeReport(){if(!this.rangeStartDate||!this.rangeEndDate){this.rangeReportError="Pilih tanggal awal dan tanggal akhir.";this.notify(this.rangeReportError,"error");return false;}if(this.rangeEndDate<this.rangeStartDate){this.rangeReportError="Tanggal akhir tidak boleh sebelum tanggal awal.";this.notify(this.rangeReportError,"error");return false;}return true;},
+          rangeReportQuery(){const unit=this.rangeUnitFilter?`&unit=${encodeURIComponent(this.rangeUnitFilter)}`:"";return `startDate=${encodeURIComponent(this.rangeStartDate)}&endDate=${encodeURIComponent(this.rangeEndDate)}${unit}`;},
+          async loadRangeReport(){if(!this.validateRangeReport())return false;this.rangeReportLoading=true;this.rangeReportError="";try{this.rangeReport=await this.request(`/api/report-range?${this.rangeReportQuery()}`);this.rangeReportLoaded=true;this.tables.rangeReport.page=1;return true;}catch(e){this.rangeReportError=e.message;this.notify(e.message,"error");return false;}finally{this.rangeReportLoading=false;}},
+          async downloadRangeReport(){if(await this.loadRangeReport())window.location.assign(`/api/export?${this.rangeReportQuery()}`);},
+          formatReportDate(value){const [year,month,day]=String(value||"").split("-");return year&&month&&day?`${day}/${month}/${year}`:value||"-";},
+        };
+      }
+    </script>
+  </body>
+</html>
