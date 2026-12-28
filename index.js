@@ -89,6 +89,7 @@ const {
   receivesUnit,
 } = require("./lib/admin-notifications");
 const { toUniversalTerms } = require("./public/universal-copy");
+const { renderDashboard } = require("./lib/dashboard-page");
 const { unitBotKey } = require("./lib/unit-bot");
 const { patrolPointInput, validatePatrolLocation, findPatrolPoint, patrolUnitIds } = require("./lib/patrol");
 const { DEFAULT_SCHEDULE, resolveUnitSchedule, assertScheduleAccess } = require("./lib/unit-schedule");
@@ -191,6 +192,10 @@ app.use("/api/attendance-camera", cameraRequestLimiter);
 app.use("/api/permission-camera", cameraRequestLimiter);
 app.use("/api/patrol-scan", patrolRequestLimiter);
 app.use(express.json({ limit: "10mb" }));
+const dashboardHtml = renderDashboard(path.resolve(__dirname, "public"));
+app.get(["/", "/index.html"], (_req, res) => {
+  res.set("Cache-Control", "no-cache, must-revalidate").type("html").send(dashboardHtml);
+});
 app.use(express.static(path.resolve(__dirname, "public")));
 app.get("/vendor/alpine.min.js", (_req, res) =>
   res.sendFile("cdn.min.js", { root: path.dirname(require.resolve("alpinejs/dist/cdn.min.js")) })

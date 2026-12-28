@@ -15,6 +15,25 @@ test("dashboard hanya memuat aset lokal", () => {
   assert.match(dashboardPage, /href="\/vendor\/fontawesome\/css\/all\.min\.css"/);
 });
 
+test("versi aset dashboard stabil dan hanya berubah saat isi file berubah", (t) => {
+  const { renderDashboard } = require("../lib/dashboard-page");
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "dashboard-version-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, "index.html"), dashboardPage);
+  for (const file of ["dashboard.css", "universal-copy.js", "patrol-map.js"]) {
+    fs.copyFileSync(path.join(root, "public", file), path.join(dir, file));
+  }
+
+  const first = renderDashboard(dir);
+  assert.equal(renderDashboard(dir), first);
+  assert.match(first, /href="\/dashboard\.css\?v=[a-f0-9]+"/);
+  assert.match(first, /src="\/patrol-map\.js\?v=[a-f0-9]+"/);
+  fs.appendFileSync(path.join(dir, "patrol-map.js"), "\n// revisi peta");
+  const second = renderDashboard(dir);
+  assert.notEqual(second, first);
+  assert.equal(second.replace(/patrol-map\.js\?v=\w+/, "patrol-map.js"), first.replace(/patrol-map\.js\?v=\w+/, "patrol-map.js"));
+});
+
 test("aset Alpine dan Bootstrap dapat dikirim dari direktori paket tersembunyi", async (t) => {
   const express = require("express");
   const os = require("node:os");
