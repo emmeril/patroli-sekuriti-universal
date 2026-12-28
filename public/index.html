@@ -5,7 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ruang Hadir | Panel Administrasi</title>
     <link rel="stylesheet" href="/dashboard.css" />
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
     <script defer src="/universal-copy.js"></script>
+    <script defer src="/vendor/leaflet/leaflet.js"></script>
+    <script defer src="/patrol-map.js"></script>
     <script defer src="/vendor/alpine.min.js"></script>
     <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css" />
     <style>
@@ -356,23 +359,40 @@
     </div>
 
     <div x-show="modal" x-cloak role="dialog" aria-modal="true" :aria-label="modalTitle" x-effect="if(modal==='time')$nextTick(()=>$refs.timeStart.focus());if(modal==='patrol-point')$nextTick(()=>$refs.patrolName.focus());if(modal==='patrol-detail')$nextTick(()=>$refs.patrolDetailClose.focus());if(modal==='patrol-delete')$nextTick(()=>$refs.patrolDeleteCancel.focus());if(modal==='self-lifecycle')$nextTick(()=>$refs.accountActionPassword.focus());if(modal==='admin-reactivate')$nextTick(()=>$refs.accountReactivateCancel.focus())" @keydown.tab="trapModalFocus($event)" @keydown.escape.window="closeModal()" class="dashboard-modal fixed inset-0 z-50 grid items-start place-items-center overflow-y-auto bg-slate-950/55 p-4">
-      <div @click.outside="closeModal()" x-transition class="my-8 w-full max-w-lg overflow-hidden rounded-lg bg-white shadow-2xl">
-        <div class="flex items-center justify-between border-b bg-slate-50 px-5 py-4"><div><h3 class="font-bold text-slate-800" x-text="modalTitle"></h3><p x-show="!['patrol-detail','patrol-delete','self-lifecycle','admin-reactivate'].includes(modal)" class="text-xs text-slate-500">Lengkapi data berikut dengan benar</p></div><button type="button" @click="closeModal()" :disabled="(modal==='patrol-point' && patrolSaving)||(modal==='patrol-delete' && patrolDeleting)||(['self-lifecycle','admin-reactivate'].includes(modal) && accountActionSaving)" aria-label="Tutup dialog" title="Tutup" class="dialog-close rounded text-slate-500 hover:bg-slate-200"><i class="fa-solid fa-xmark"></i></button></div>
+      <div @click.outside="closeModal()" x-transition :class="{'patrol-editor':modal==='patrol-point'}" class="my-8 w-full max-w-lg overflow-hidden rounded-lg bg-white shadow-2xl">
+        <div class="flex items-center justify-between border-b bg-slate-50 px-5 py-4"><div><h3 class="font-bold text-slate-800" x-text="modalTitle"></h3><p x-show="!['patrol-point','patrol-detail','patrol-delete','self-lifecycle','admin-reactivate'].includes(modal)" class="text-xs text-slate-500">Lengkapi data berikut dengan benar</p></div><button type="button" @click="closeModal()" :disabled="(modal==='patrol-point' && patrolSaving)||(modal==='patrol-delete' && patrolDeleting)||(['self-lifecycle','admin-reactivate'].includes(modal) && accountActionSaving)" aria-label="Tutup dialog" title="Tutup" class="dialog-close rounded text-slate-500 hover:bg-slate-200"><i class="fa-solid fa-xmark"></i></button></div>
         <form x-show="modal==='patrol-point'" @submit.prevent="savePatrolPoint()" class="space-y-4 p-5">
           <p x-show="patrolModalError" role="alert" class="rounded border border-red-700 bg-red-50 p-3 text-sm text-red-800" x-text="patrolModalError"></p>
           <fieldset :disabled="patrolSaving" class="space-y-4">
             <div class="grid gap-4 sm:grid-cols-2">
-              <label class="block min-w-0 text-sm font-bold sm:col-span-2">Nama titik<input x-ref="patrolName" type="text" maxlength="100" required x-model="patrolForm.name" placeholder="Contoh: Gerbang Utara" class="mt-1 block min-h-11 w-full rounded border border-slate-400 bg-white px-3" /></label>
-              <label class="block min-w-0 text-sm font-bold sm:col-span-2">Unit<select x-model="patrolForm.unitName" :disabled="Boolean(patrolForm.id)" required class="mt-1 block min-h-11 w-full rounded border border-slate-400 bg-white px-3"><option value="">Pilih unit</option><template x-for="unit in data.kelas" :key="unit.nama"><option :value="unit.nama" x-text="unit.nama"></option></template></select></label>
-              <label class="block min-w-0 text-sm font-bold">Latitude<input type="number" min="-90" max="90" step="any" required x-model="patrolForm.latitude" class="mt-1 block min-h-11 w-full rounded border border-slate-400 bg-white px-3" /></label>
-              <label class="block min-w-0 text-sm font-bold">Longitude<input type="number" min="-180" max="180" step="any" required x-model="patrolForm.longitude" class="mt-1 block min-h-11 w-full rounded border border-slate-400 bg-white px-3" /></label>
+              <label class="block min-w-0 text-sm font-bold">Nama titik<input x-ref="patrolName" type="text" maxlength="100" required x-model="patrolForm.name" placeholder="Contoh: Gerbang Utara" class="mt-1 block min-h-11 w-full rounded border border-slate-400 bg-white px-3" /></label>
+              <label class="block min-w-0 text-sm font-bold">Unit<select x-model="patrolForm.unitName" :disabled="Boolean(patrolForm.id)" required class="mt-1 block min-h-11 w-full rounded border border-slate-400 bg-white px-3"><option value="">Pilih unit</option><template x-for="unit in data.kelas" :key="unit.nama"><option :value="unit.nama" x-text="unit.nama"></option></template></select></label>
             </div>
-            <div class="flex flex-wrap items-center gap-2"><button type="button" @click="capturePointLocation()" :disabled="patrolLocating" class="min-h-11 rounded border border-slate-400 px-3 text-sm font-bold text-[#225b7c] disabled:opacity-50" x-text="patrolLocating?'Membaca GPS?':'Gunakan GPS perangkat'"></button><span x-show="patrolLocationHint" class="text-sm text-slate-600" role="status" x-text="patrolLocationHint"></span></div>
-            <div class="grid items-end gap-4 sm:grid-cols-2">
-              <label class="block min-w-0 text-sm font-bold">Radius (meter)<input type="number" min="0.01" step="any" required x-model="patrolForm.radius" class="mt-1 block min-h-11 w-full rounded border border-slate-400 bg-white px-3" /></label>
-              <label class="flex min-h-11 items-center gap-3 text-sm font-bold"><input type="checkbox" x-model="patrolForm.active" class="h-5 w-5" />Titik aktif</label>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" @click="capturePointLocation()" :disabled="patrolLocating" class="min-h-11 rounded border border-slate-400 px-3 text-sm font-bold text-[#225b7c] disabled:opacity-50">
+                <i aria-hidden="true" class="fa-solid fa-location-crosshairs mr-1"></i>
+                <span x-text="patrolLocating?'Membaca GPS…':'Gunakan GPS perangkat'"></span>
+              </button>
+              <span class="text-sm text-slate-700" role="status" x-text="patrolLocationHint"></span>
             </div>
-            <p class="text-sm text-slate-600">Radius awal 1 meter. Sesuaikan dengan akurasi GPS di lokasi.</p>
+            <div class="patrol-picker">
+              <template x-if="modal==='patrol-point'">
+                <div class="min-w-0" x-data="patrolMap()" x-init="$nextTick(() => openMap())" x-effect="updateMap(patrolForm.latitude, patrolForm.longitude, patrolForm.radius)">
+                  <p id="patrolMapHelp" class="mb-2 text-sm text-slate-700" x-show="!mapError">Ketuk peta atau geser pin ke lokasi titik patroli.</p>
+                  <div x-ref="map" class="patrol-map rounded border border-slate-400" role="region" aria-label="Peta titik patroli" aria-describedby="patrolMapHelp patrolMapKeys" @keydown.enter.self.prevent="chooseCenter()"></div>
+                  <p id="patrolMapKeys" class="sr-only">Geser peta dengan tombol panah. Tekan Enter untuk memilih titik tengah peta.</p>
+                  <p role="status" class="text-sm text-red-800" x-text="mapError"></p>
+                </div>
+              </template>
+              <div class="grid min-w-0 content-start gap-3">
+                <label class="block min-w-0 text-sm font-bold">Latitude<input type="number" min="-90" max="90" step="any" required x-model="patrolForm.latitude" @input="resetPointGps()" class="mt-1 block min-h-11 w-full rounded border border-slate-400 bg-white px-3" /></label>
+                <label class="block min-w-0 text-sm font-bold">Longitude<input type="number" min="-180" max="180" step="any" required x-model="patrolForm.longitude" @input="resetPointGps()" class="mt-1 block min-h-11 w-full rounded border border-slate-400 bg-white px-3" /></label>
+                <label class="block min-w-0 text-sm font-bold">Radius (meter)<input type="number" min="0.01" step="any" required x-model="patrolForm.radius" class="mt-1 block min-h-11 w-full rounded border border-slate-400 bg-white px-3" /></label>
+                <button type="button" x-show="patrolGpsAccuracy" @click="applyGpsRadius()" class="min-h-11 rounded bg-blue-50 px-3 text-sm font-bold text-[#225b7c]" x-text="'Pakai radius '+Math.ceil(patrolGpsAccuracy)+' m dari GPS'"></button>
+                <label class="flex min-h-11 items-center gap-3 text-sm font-bold"><input type="checkbox" x-model="patrolForm.active" class="h-5 w-5" />Titik aktif</label>
+              </div>
+            </div>
+            <p class="text-sm text-slate-600">Saat memindai QR, jarak petugas dari titik dan akurasi GPS harus dalam batas radius ini.</p>
           </fieldset>
           <div class="flex justify-end gap-2 border-t pt-4"><button type="button" @click="closeModal()" :disabled="patrolSaving" class="min-h-11 rounded border border-slate-400 px-4 py-2 text-sm">Batal</button><button type="submit" :disabled="patrolSaving || patrolLocating" class="min-h-11 rounded bg-[#225b7c] px-4 py-2 text-sm font-bold text-white disabled:opacity-50" x-text="patrolSaving?'Menyimpan?':'Simpan titik'"></button></div>
         </form>
@@ -475,7 +495,8 @@
           tabs: [{id:"patroli",label:"Riwayat Patroli",icon:"fa-solid fa-route"},{id:"titik-patroli",label:"Titik Patroli",icon:"fa-solid fa-map-location-dot"},{id:"laporan-patroli",label:"Laporan Patroli",icon:"fa-solid fa-clipboard-list"},{id:"siswa",label:"Anggota",icon:"fa-solid fa-users"},{id:"kelas",label:"Unit",icon:"fa-solid fa-layer-group"},{id:"brand",label:"Pengaturan Brand",icon:"fa-solid fa-palette"},{id:"whatsapp",label:"Bot Anggota",icon:"fa-brands fa-whatsapp"},{id:"admin",label:"Manajemen Pengguna",icon:"fa-solid fa-user-shield"}],
           patrolPoints: [], patrolRows: [], patrolDate: "", patrolSearch: "", patrolError: "", patrolLoading: false, patrolLoadVersion: 0,
           patrolReport: {startDate:"",endDate:"",unit:"",rows:[],recap:[]}, patrolReportStartDate: "", patrolReportEndDate: "", patrolReportUnit: "", patrolReportSearch: "", patrolReportError: "", patrolReportLoading: false, patrolReportVersion: 0,
-          patrolSaving: false, patrolDeleting: false, patrolLocating: false, patrolLocationHint: "", patrolModalError: "", patrolModalTrigger: null, patrolSelectedPoint: null, patrolForm: {id:"",unitName:"",name:"",latitude:"",longitude:"",radius:1,active:true},
+          patrolSaving: false, patrolDeleting: false, patrolLocating: false, patrolLocationHint: "", patrolGpsAccuracy: null, patrolGpsVersion: 0,
+          patrolModalError: "", patrolModalTrigger: null, patrolSelectedPoint: null, patrolForm: {id:"",unitName:"",name:"",latitude:"",longitude:"",radius:1,active:true},
           tables: {
             report:{search:"",classFilter:"",statusFilter:"",sortKey:"",sortDirection:"asc",page:1,size:10},
             rangeReport:{sortKey:"name",sortDirection:"asc",page:1,size:10},
@@ -747,7 +768,7 @@
           editPatrolPoint(point,trigger=null){
             if(!this.canManageUnitData||this.patrolSaving||point&&!this.canManageOwnedUnit(point.unitName))return;
             this.patrolForm=point?{...point}:{id:"",unitName:this.data.adminUnitScope?.activeUnit||this.data.kelas[0]?.nama||"",name:"",latitude:"",longitude:"",radius:1,active:true};
-            this.patrolLocationHint="";this.patrolModalError="";this.patrolLocating=false;
+            this.resetPointGps();this.patrolModalError="";
             this.patrolModalTrigger=trigger;this.modal="patrol-point";
           },
           openPatrolDetail(point,trigger=null){
@@ -765,19 +786,46 @@
               await this.loadPatrol();this.patrolDeleting=false;this.closeModal();this.notify("Titik patroli dihapus.");
             }catch(error){this.patrolModalError=error.message;}finally{this.patrolDeleting=false;}
           },
+          resetPointGps(){
+            this.patrolGpsVersion++;
+            this.patrolLocating=false;
+            this.patrolGpsAccuracy=null;
+            this.patrolLocationHint="";
+          },
+          selectPatrolLocation(latitude,longitude){
+            if(this.modal!=="patrol-point"||this.patrolSaving)return;
+            this.resetPointGps();
+            this.patrolForm.latitude=latitude;
+            this.patrolForm.longitude=longitude;
+          },
+          applyGpsRadius(){
+            if(this.patrolGpsAccuracy)this.patrolForm.radius=Math.ceil(this.patrolGpsAccuracy);
+          },
           capturePointLocation(){
             if(this.modal!=="patrol-point"||this.patrolLocating||this.patrolSaving)return;
-            if(!navigator.geolocation){this.patrolLocationHint="GPS tidak tersedia.";return;}
-            const form=this.patrolForm;
-            this.patrolLocating=true;this.patrolLocationHint="Menentukan koordinat?";
+            this.resetPointGps();
+            if(!navigator.geolocation){
+              this.patrolLocationHint="GPS tidak tersedia. Pilih titik di peta atau masukkan koordinat.";
+              return;
+            }
+            const version=this.patrolGpsVersion;
+            const isCurrent=()=>this.modal==="patrol-point"&&this.patrolGpsVersion===version;
+            this.patrolLocating=true;
             navigator.geolocation.getCurrentPosition(({coords})=>{
-              if(this.patrolForm!==form||this.modal!=="patrol-point")return;
-              form.latitude=coords.latitude;form.longitude=coords.longitude;
-              this.patrolLocationHint=`Akurasi koordinat: ${coords.accuracy.toFixed(2)} m.`;
+              if(!isCurrent())return;
+              this.selectPatrolLocation(coords.latitude,coords.longitude);
+              if(Number.isFinite(coords.accuracy)&&coords.accuracy>0){
+                this.patrolGpsAccuracy=coords.accuracy;
+                this.patrolLocationHint=`Akurasi GPS ±${coords.accuracy.toFixed(2)} m.`;
+              }else{
+                this.patrolLocationHint="Koordinat GPS terbaca. Data akurasi tidak tersedia.";
+              }
+            },(error)=>{
+              if(!isCurrent())return;
               this.patrolLocating=false;
-            },()=>{
-              if(this.patrolForm!==form||this.modal!=="patrol-point")return;
-              this.patrolLocationHint="GPS tidak dapat dibaca. Izinkan lokasi atau masukkan koordinat.";this.patrolLocating=false;
+              this.patrolLocationHint=error.code===1
+                ?"Izinkan akses lokasi atau pilih titik di peta."
+                :"GPS gagal dibaca. Coba lagi di area terbuka atau pilih titik di peta.";
             },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
           },
           async savePatrolPoint(){

@@ -153,7 +153,7 @@ app.use(
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", "data:", "blob:"],
+        imgSrc: ["'self'", "data:", "blob:", "https://tile.openstreetmap.org"],
         mediaSrc: ["'self'", "blob:"],
         fontSrc: ["'self'", "data:"],
         connectSrc: ["'self'"],
@@ -202,6 +202,7 @@ app.use(
   "/vendor/fontawesome",
   express.static(path.resolve(path.dirname(require.resolve("@fortawesome/fontawesome-free/css/all.min.css")), ".."))
 );
+app.use("/vendor/leaflet", express.static(path.dirname(require.resolve("leaflet"))));
 
 const STORAGE_PATH = "./storage.json";
 const KONTAK_PATH = "./kontak.json";

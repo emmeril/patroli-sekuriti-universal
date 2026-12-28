@@ -248,6 +248,58 @@ test("aksi akun sendiri meminta password dan modal reaktivasi hanya tersedia bag
   assert.equal(state.modal, "");
 });
 
+function patrolEditor() {
+  const requests = [];
+  const navigator = { geolocation: {
+    getCurrentPosition(success, error) { requests.push({ success, error }); },
+  } };
+  const inlineScript = dashboardPage.match(/<script>\s*(function dashboard\(\)[\s\S]*?)<\/script>/);
+  const state = vm.runInNewContext(`${inlineScript[1]}\ndashboard()`, { navigator });
+  state.user = { role: "admin" };
+  state.data.kelas = [{ nama: "REGU A" }];
+  state.editPatrolPoint();
+  return { state, requests };
+}
+
+test("akurasi GPS hanya mengubah radius atas pilihan pengguna dan gugur saat pin dipindahkan", () => {
+  const { state, requests } = patrolEditor();
+  state.patrolForm.radius = 15;
+  state.capturePointLocation();
+  requests[0].success({ coords: { latitude: -6.9, longitude: 107.1, accuracy: 5.2 } });
+  assert.equal(state.patrolForm.latitude, -6.9);
+  assert.equal(state.patrolForm.longitude, 107.1);
+  assert.equal(state.patrolForm.radius, 15);
+  assert.equal(state.patrolGpsAccuracy, 5.2);
+  state.applyGpsRadius();
+  assert.equal(state.patrolForm.radius, 6);
+  state.selectPatrolLocation(0, 0);
+  assert.equal(state.patrolForm.latitude, 0);
+  assert.equal(state.patrolForm.longitude, 0);
+  assert.equal(state.patrolGpsAccuracy, null);
+  assert.equal(state.patrolLocationHint, "");
+});
+
+test("GPS yang terlambat tidak menimpa pilihan peta atau form berikutnya", () => {
+  const { state, requests } = patrolEditor();
+  state.capturePointLocation();
+  state.selectPatrolLocation(-6.2, 106.8);
+  assert.equal(state.patrolLocating, false);
+  state.capturePointLocation();
+  requests[0].success({ coords: { latitude: 1, longitude: 2, accuracy: 10 } });
+  assert.equal(state.patrolForm.latitude, -6.2);
+  assert.equal(state.patrolLocating, true);
+  requests[1].error({ code: 1 });
+  assert.equal(state.patrolLocating, false);
+  assert.match(state.patrolLocationHint, /peta/i);
+  assert.equal(state.patrolForm.longitude, 106.8);
+  state.capturePointLocation();
+  state.closeModal();
+  state.editPatrolPoint();
+  requests[2].success({ coords: { latitude: 1, longitude: 2, accuracy: 10 } });
+  assert.equal(state.patrolForm.latitude, "");
+  assert.equal(state.patrolGpsAccuracy, null);
+});
+
 test("tambah dan edit titik patroli memakai modal, mempertahankan form saat gagal, lalu menutupnya setelah tersimpan", async () => {
   assert.match(dashboardPage, /<form x-show="modal==='patrol-point'"/);
   const inlineScript = dashboardPage.match(/<script>\s*(function dashboard\(\)[\s\S]*?)<\/script>/);

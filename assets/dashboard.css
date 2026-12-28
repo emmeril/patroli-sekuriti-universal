@@ -19,6 +19,53 @@ fieldset:disabled input {
   cursor: not-allowed;
 }
 
+.dashboard-modal > .patrol-editor {
+  max-width: 48rem;
+  margin-block: 0.75rem;
+}
+
+.patrol-picker {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 700px) {
+  .patrol-picker {
+    grid-template-columns: minmax(0, 2fr) minmax(13rem, 1fr);
+  }
+}
+
+.patrol-map {
+  height: clamp(14rem, 38vh, 21rem);
+  isolation: isolate;
+}
+
+.patrol-map.leaflet-container:focus-visible {
+  outline: 3px solid #225b7c !important;
+  outline-offset: 2px;
+}
+
+.patrol-map .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+}
+
+.patrol-map .leaflet-control-attribution {
+  background: white;
+}
+
+.patrol-map .leaflet-marker-icon:focus-visible {
+  outline: 3px solid #17212f;
+  box-shadow: 0 0 0 5px white;
+}
+
+.patrol-map .leaflet-control-attribution a {
+  color: #225b7c;
+  text-decoration: underline;
+}
+
 #scheduleSettings button:active,
 .schedule-form button:active {
   box-shadow: inset 0 0 0 2px currentColor;
