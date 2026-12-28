@@ -2,7 +2,7 @@
 
 function patrolMap() {
   // Leaflet instances must stay outside Alpine's reactive proxies.
-  let map, marker, circle, resizeObserver;
+  let map, marker, circle, resizeObserver, baseLayer;
 
   function validCoordinate(value, limit) {
     return value != null && value !== "" && Math.abs(value) <= limit;
@@ -10,6 +10,7 @@ function patrolMap() {
 
   return {
     mapError: "",
+    mapMode: "peta",
     openMap() {
       if (!this.$refs.map?.isConnected) return;
       if (!window.L) {
@@ -21,13 +22,7 @@ function patrolMap() {
       map = L.map(this.$refs.map, { scrollWheelZoom: false, zoomAnimation: false, zoomControl: false });
       L.control.zoom({ zoomInTitle: "Perbesar peta", zoomOutTitle: "Perkecil peta" }).addTo(map);
       map.attributionControl.setPrefix(false);
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        referrerPolicy: "origin",
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      }).on("tileerror", () => {
-        this.mapError = "Peta gagal dimuat. Periksa koneksi, gunakan GPS, atau masukkan koordinat.";
-      }).on("loading", () => { this.mapError = ""; }).addTo(map);
+      this.setMapMode("peta");
 
       map.on("click", ({ latlng }) => this.pickLocation(latlng));
       resizeObserver = new ResizeObserver(() => map.invalidateSize({ pan: false }));
@@ -40,6 +35,29 @@ function patrolMap() {
         if (nearby) map.setView([nearby.latitude, nearby.longitude], 16);
         else map.fitBounds([[-11, 95], [6, 141]]);
       }
+    },
+    setMapMode(mode) {
+      if (!map || (baseLayer && mode === this.mapMode && !this.mapError)) return;
+      const satellite = mode === "satelit";
+      const url = satellite
+        ? "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+        : "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+      const attribution = satellite
+        ? '<a href="https://www.esri.com/">Powered by Esri</a> · Esri, Vantor, Earthstar Geographics, GIS User Community'
+        : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+
+      baseLayer?.remove();
+      this.mapMode = mode;
+      this.mapError = "";
+      baseLayer = L.tileLayer(url, { maxZoom: 19, referrerPolicy: "origin", attribution })
+        .on("loading", () => { this.mapError = ""; })
+        .on("tileerror", ({ target }) => {
+          if (target !== baseLayer) return;
+          this.mapError = satellite
+            ? "Citra satelit gagal dimuat. Pilih Peta atau gunakan GPS."
+            : "Peta gagal dimuat. Periksa koneksi, gunakan GPS, atau masukkan koordinat.";
+        });
+      baseLayer.addTo(map);
     },
     chooseCenter() {
       if (map) this.pickLocation(map.getCenter());

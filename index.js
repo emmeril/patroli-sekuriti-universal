@@ -153,7 +153,7 @@ app.use(
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", "data:", "blob:", "https://tile.openstreetmap.org"],
+        imgSrc: ["'self'", "data:", "blob:", "https://tile.openstreetmap.org", "https://services.arcgisonline.com"],
         mediaSrc: ["'self'", "blob:"],
         fontSrc: ["'self'", "data:"],
         connectSrc: ["'self'"],

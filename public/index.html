@@ -378,7 +378,13 @@
             <div class="patrol-picker">
               <template x-if="modal==='patrol-point'">
                 <div class="min-w-0" x-data="patrolMap()" x-init="$nextTick(() => openMap())" x-effect="updateMap(patrolForm.latitude, patrolForm.longitude, patrolForm.radius)">
-                  <p id="patrolMapHelp" class="mb-2 text-sm text-slate-700" x-show="!mapError">Ketuk peta atau geser pin ke lokasi titik patroli.</p>
+                  <div class="mb-2 flex flex-wrap items-center gap-2" x-show="window.L">
+                    <div role="group" aria-label="Tampilan peta" class="patrol-map-modes">
+                      <button type="button" :aria-pressed="mapMode==='peta'" @click="setMapMode('peta')">Peta</button>
+                      <button type="button" :aria-pressed="mapMode==='satelit'" @click="setMapMode('satelit')">Satelit</button>
+                    </div>
+                    <p id="patrolMapHelp" class="text-sm text-slate-700" x-show="!mapError">Ketuk peta atau geser pin.</p>
+                  </div>
                   <div x-ref="map" class="patrol-map rounded border border-slate-400" role="region" aria-label="Peta titik patroli" aria-describedby="patrolMapHelp patrolMapKeys" @keydown.enter.self.prevent="chooseCenter()"></div>
                   <p id="patrolMapKeys" class="sr-only">Geser peta dengan tombol panah. Tekan Enter untuk memilih titik tengah peta.</p>
                   <p role="status" class="text-sm text-red-800" x-text="mapError"></p>

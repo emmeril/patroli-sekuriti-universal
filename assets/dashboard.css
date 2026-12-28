@@ -36,6 +36,49 @@ fieldset:disabled input {
   }
 }
 
+@media (min-width: 700px) and (max-height: 800px) {
+  .dashboard-modal > .patrol-editor {
+    margin-block: 0;
+  }
+
+  .patrol-editor form {
+    padding-block: .75rem;
+  }
+
+  .patrol-editor fieldset {
+    margin-top: 0;
+  }
+
+  .patrol-picker .patrol-map {
+    height: 14rem;
+  }
+}
+
+.patrol-map-modes {
+  display: inline-flex;
+  border: 1px solid #225b7c;
+  border-radius: .375rem;
+}
+
+.patrol-map-modes button {
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border-radius: .25rem;
+  color: #225b7c;
+  font-size: .875rem;
+  font-weight: bold;
+}
+
+.patrol-map-modes button[aria-pressed="true"] {
+  background: #225b7c;
+  color: white;
+}
+
+.patrol-map-modes button:focus-visible {
+  position: relative;
+  outline-offset: 3px;
+}
+
 .patrol-map {
   height: clamp(14rem, 38vh, 21rem);
   isolation: isolate;
@@ -52,8 +95,12 @@ fieldset:disabled input {
   line-height: 44px;
 }
 
-.patrol-map .leaflet-control-attribution {
+.patrol-map.leaflet-container .leaflet-control-attribution {
   background: white;
+}
+
+.patrol-map .leaflet-overlay-pane path {
+  filter: drop-shadow(0 0 1px white) drop-shadow(0 0 1px white);
 }
 
 .patrol-map .leaflet-marker-icon:focus-visible {

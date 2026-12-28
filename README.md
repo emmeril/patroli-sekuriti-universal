@@ -175,7 +175,7 @@ Pastikan status bot unit terhubung sebelum menguji notifikasi. Jika perlu menaut
 ### 3. Kelola titik patroli
 
 1. Buka **Patroli Sekuriti > Titik Patroli**, pilih **Tambah titik**.
-2. Isi nama titik dan unit. Perbesar peta OpenStreetMap, lalu ketuk lokasi atau geser pin. Jika berada di lokasi, pilih **Gunakan GPS perangkat** dan izinkan akses lokasi. Koordinat juga bisa diisi manual.
+2. Isi nama titik dan unit. Pilih **Peta** (OpenStreetMap) untuk melihat jalan atau **Satelit** (Esri World Imagery) untuk mengenali bangunan. Perbesar tampilan, lalu ketuk lokasi atau geser pin. Jika berada di lokasi, pilih **Gunakan GPS perangkat** dan izinkan akses lokasi. Koordinat juga bisa diisi manual.
 3. Periksa lingkaran radius di peta. Radius awal **1 meter**. Setelah GPS terbaca, pilih **Pakai radius … m dari GPS** untuk memakai akurasi yang dibulatkan ke atas dalam meter. Saat memindai QR, jarak petugas dari titik dan akurasi GPS harus dalam batas radius yang disimpan.
 4. Simpan titik, cetak atau unduh QR, lalu pasang QR pada lokasi fisik yang ditentukan.
 
